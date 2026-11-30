@@ -1,0 +1,19 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.keystore
+keystore/
+mnemonic*
+seed*
+out/
+cache/
+broadcast/
+coverage/
+# evidence JSON is regenerated; commit only reviewed reports explicitly
+evidence/test-results/*.json
+evidence/transactions/*.json
+.DS_Store
+.lab-keys/

@@ -1,0 +1,908 @@
+{
+  "project": "CryptLotto Custody Lab",
+  "kind": "hardware-compatibility-matrix",
+  "generated_at": "2026-11-30T18:34:24.587Z",
+  "statement": "No physical device has been connected or tested. Every entry is NOT TESTED. Software-wallet results are NOT hardware validation.",
+  "summary": {
+    "total": 56,
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NOT TESTED": 56,
+    "hardware_validated": 0
+  },
+  "entries": [
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-01",
+      "cus002_test": "TEST-003",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Device address equals the Safe owner address; derivation path recorded"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-02",
+      "cus002_test": "TEST-004",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Device signs SafeTx typed data; ethers recovers the owner; Safe accepts it"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-03",
+      "cus002_test": "TEST-005",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. chainId and verifyingContract (Safe) readable on screen, or explicitly only a hash"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-04",
+      "cus002_test": "TEST-006",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Recipient, token contract and amount readable on screen (or only hashes)"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-05",
+      "cus002_test": "TEST-007",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. A tampered recipient/amount shows different on-screen values or a different hash than the reviewed proposal"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-06",
+      "cus002_test": "TEST-008",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Whether each inner transfer is visible; QR/frame limits for Keystone"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-07",
+      "cus002_test": "TEST-009",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. addOwner/removeOwner/swapOwner/changeThreshold identifiable on device"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-08",
+      "cus002_test": "TEST-010",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. operation field (0/1) visible on device for SafeTx"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-09",
+      "cus002_test": "TEST-011",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. spender and amount (incl. unlimited) visible"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-10",
+      "cus002_test": "TEST-012",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. enableModule/setGuard identifiable on device"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-11",
+      "cus002_test": "TEST-014",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Operator compares on-device fields/hash to the reviewed proposal digest"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-12",
+      "cus002_test": "TEST-015",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Fallback signing path when vendor app/bridge/QR scanner is unavailable"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-13",
+      "cus002_test": "TEST-017",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Replace a lost device owner with a new device via swapOwner; quorum maintained"
+      ]
+    },
+    {
+      "device": "keystone-3-pro",
+      "check": "HW-14",
+      "cus002_test": "TEST-018",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation",
+        "needs-security-approval"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical keystone-3-pro. Distinct devices, seeds, custodians and locations; no shared dependency"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-01",
+      "cus002_test": "TEST-003",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Device address equals the Safe owner address; derivation path recorded"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-02",
+      "cus002_test": "TEST-004",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Device signs SafeTx typed data; ethers recovers the owner; Safe accepts it"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-03",
+      "cus002_test": "TEST-005",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. chainId and verifyingContract (Safe) readable on screen, or explicitly only a hash"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-04",
+      "cus002_test": "TEST-006",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Recipient, token contract and amount readable on screen (or only hashes)"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-05",
+      "cus002_test": "TEST-007",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. A tampered recipient/amount shows different on-screen values or a different hash than the reviewed proposal"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-06",
+      "cus002_test": "TEST-008",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Whether each inner transfer is visible; QR/frame limits for Keystone"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-07",
+      "cus002_test": "TEST-009",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. addOwner/removeOwner/swapOwner/changeThreshold identifiable on device"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-08",
+      "cus002_test": "TEST-010",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. operation field (0/1) visible on device for SafeTx"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-09",
+      "cus002_test": "TEST-011",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. spender and amount (incl. unlimited) visible"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-10",
+      "cus002_test": "TEST-012",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. enableModule/setGuard identifiable on device"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-11",
+      "cus002_test": "TEST-014",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Operator compares on-device fields/hash to the reviewed proposal digest"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-12",
+      "cus002_test": "TEST-015",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Fallback signing path when vendor app/bridge/QR scanner is unavailable"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-13",
+      "cus002_test": "TEST-017",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Replace a lost device owner with a new device via swapOwner; quorum maintained"
+      ]
+    },
+    {
+      "device": "ledger-flex",
+      "check": "HW-14",
+      "cus002_test": "TEST-018",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation",
+        "needs-security-approval"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical ledger-flex. Distinct devices, seeds, custodians and locations; no shared dependency"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-01",
+      "cus002_test": "TEST-003",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Device address equals the Safe owner address; derivation path recorded"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-02",
+      "cus002_test": "TEST-004",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Device signs SafeTx typed data; ethers recovers the owner; Safe accepts it"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-03",
+      "cus002_test": "TEST-005",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. chainId and verifyingContract (Safe) readable on screen, or explicitly only a hash"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-04",
+      "cus002_test": "TEST-006",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Recipient, token contract and amount readable on screen (or only hashes)"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-05",
+      "cus002_test": "TEST-007",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. A tampered recipient/amount shows different on-screen values or a different hash than the reviewed proposal"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-06",
+      "cus002_test": "TEST-008",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Whether each inner transfer is visible; QR/frame limits for Keystone"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-07",
+      "cus002_test": "TEST-009",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. addOwner/removeOwner/swapOwner/changeThreshold identifiable on device"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-08",
+      "cus002_test": "TEST-010",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. operation field (0/1) visible on device for SafeTx"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-09",
+      "cus002_test": "TEST-011",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. spender and amount (incl. unlimited) visible"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-10",
+      "cus002_test": "TEST-012",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. enableModule/setGuard identifiable on device"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-11",
+      "cus002_test": "TEST-014",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Operator compares on-device fields/hash to the reviewed proposal digest"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-12",
+      "cus002_test": "TEST-015",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Fallback signing path when vendor app/bridge/QR scanner is unavailable"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-13",
+      "cus002_test": "TEST-017",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Replace a lost device owner with a new device via swapOwner; quorum maintained"
+      ]
+    },
+    {
+      "device": "trezor-safe-5",
+      "check": "HW-14",
+      "cus002_test": "TEST-018",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation",
+        "needs-security-approval"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-5. Distinct devices, seeds, custodians and locations; no shared dependency"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-01",
+      "cus002_test": "TEST-003",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Device address equals the Safe owner address; derivation path recorded"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-02",
+      "cus002_test": "TEST-004",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Device signs SafeTx typed data; ethers recovers the owner; Safe accepts it"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-03",
+      "cus002_test": "TEST-005",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. chainId and verifyingContract (Safe) readable on screen, or explicitly only a hash"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-04",
+      "cus002_test": "TEST-006",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Recipient, token contract and amount readable on screen (or only hashes)"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-05",
+      "cus002_test": "TEST-007",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. A tampered recipient/amount shows different on-screen values or a different hash than the reviewed proposal"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-06",
+      "cus002_test": "TEST-008",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Whether each inner transfer is visible; QR/frame limits for Keystone"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-07",
+      "cus002_test": "TEST-009",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. addOwner/removeOwner/swapOwner/changeThreshold identifiable on device"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-08",
+      "cus002_test": "TEST-010",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. operation field (0/1) visible on device for SafeTx"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-09",
+      "cus002_test": "TEST-011",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. spender and amount (incl. unlimited) visible"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-10",
+      "cus002_test": "TEST-012",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. enableModule/setGuard identifiable on device"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-11",
+      "cus002_test": "TEST-014",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Operator compares on-device fields/hash to the reviewed proposal digest"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-12",
+      "cus002_test": "TEST-015",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Fallback signing path when vendor app/bridge/QR scanner is unavailable"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-13",
+      "cus002_test": "TEST-017",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Replace a lost device owner with a new device via swapOwner; quorum maintained"
+      ]
+    },
+    {
+      "device": "trezor-safe-7",
+      "check": "HW-14",
+      "cus002_test": "TEST-018",
+      "status": "NOT TESTED",
+      "hardware_validation": false,
+      "hardware_device": null,
+      "categories": [
+        "needs-hardware",
+        "needs-manual-validation",
+        "needs-security-approval"
+      ],
+      "evidence": null,
+      "notes": [
+        "Awaiting physical trezor-safe-7. Distinct devices, seeds, custodians and locations; no shared dependency"
+      ]
+    }
+  ]
+}

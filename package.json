@@ -1,0 +1,30 @@
+{
+  "name": "cryptlotto-custody-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Isolated testnet-only lab for validating CryptLotto CUS-002 custody architecture (Safe 3/5, EIP-712). NOT production.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "env:check": "tsx scripts/environment-check.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:sol": "forge test",
+    "evidence:report": "tsx scripts/generate-report.ts",
+    "hardware:matrix": "tsx scripts/generate-hardware-matrix.ts",
+    "test:security": "vitest run tests/security tests/unit"
+  },
+  "dependencies": {
+    "@safe-global/protocol-kit": "8.0.12",
+    "@safe-global/types-kit": "4.0.1",
+    "dotenv": "18.0.10",
+    "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "@openzeppelin/contracts": "5.6.1",
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
