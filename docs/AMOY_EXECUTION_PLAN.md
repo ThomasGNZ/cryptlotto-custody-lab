@@ -1,25 +1,25 @@
 # Plan de ejecución en Polygon Amoy (NO EJECUTADO)
 
-**Estado: solo plan. No se ha enviado ninguna transacción a Amoy ni se ha usado ninguna clave.** La única interacción con Amoy hasta ahora fueron lecturas `eth_chainId` / `eth_getCode` (Fase 3 del laboratorio) para copiar el bytecode público de Safe. Nada de este plan se ejecuta sin la revisión y aprobación explícitas descritas en la sección 11.
+**Estado (Fase 3): plan actualizado. No se ha desplegado nada ni enviado ninguna transacción a Amoy.** Las únicas interacciones con Amoy son lecturas (`eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getCode`, `eth_call`, `eth_gasPrice`) hechas por el *preflight* de solo lectura, que ya se ejecutó tres veces (sección 3). **La ejecución real requiere tu aprobación explícita (sección 11).**
 
-Clasificación usada: **[V]** verificado mediante ejecución local · **[E]** revisado estáticamente · **[I]** inferido / supuesto · **[N]** no probado · **[B]** bloqueado hasta cumplir un requisito.
+Clasificación: **[V]** verificado mediante ejecución · **[E]** revisado estáticamente · **[I]** inferido · **[N]** no probado · **[B]** bloqueado · **[OP]** acción del operador (no la puede hacer el laboratorio).
 
 ## 1. Red
 | Campo | Valor |
 |---|---|
-| Chain ID | 80002 (Polygon Amoy testnet) |
-| RPC primario | `https://polygon-amoy-bor-rpc.publicnode.com` [V: responde y reporta 80002 desde este entorno, 2026-11-30] |
-| RPC oficial `https://rpc-amoy.polygon.technology` | [V: **no resolvió DNS** desde este entorno el 2026-11-30]; reintentar antes de ejecutar |
-| RPC secundario (solo lecturas cruzadas) | por definir; debe ser un proveedor distinto del primario [N] |
-| Explorador | https://amoy.polygonscan.com (verificar dirección y disponibilidad) [N] |
-| Token nativo de gas | POL de testnet, sin valor económico [I] |
-| Guarda del laboratorio | `LAB_CHAIN_ID=80002`; `src/security/networkGuard.ts` verifica `eth_chainId` en vivo al conectar y antes de cada llamada de envío [V] |
-| URL con credenciales/clave de API | **Rechazadas** por la guarda: usar proveedor sin clave en la ruta o inyectar la clave fuera de la URL [V] |
+| Chain ID | 80002 (Polygon Amoy) |
+| RPC primario | `https://polygon-amoy-bor-rpc.publicnode.com` [V: chain 80002, preflight GO ×3] |
+| RPC secundario (independiente) | `https://polygon-amoy.drpc.org` [V: GO; plan gratuito con 408 intermitentes, ver 3.2] o `https://polygon-amoy.gateway.tenderly.co` [V: GO] |
+| Otros públicos que respondieron 80002 | `https://api.zan.top/polygon-amoy` [V: solo `eth_chainId`]; `rpc.ankr.com` y `blockpi` exigen clave de API; `blastapi` cerrado; `omniatech` 521 |
+| RPC "oficial" `rpc-amoy.polygon.technology` | [V] sigue **sin responder** desde este entorno (2026-11-30); no se usa |
+| Explorador | https://amoy.polygonscan.com [N: no verificado] |
+| Gas nativo | POL de testnet, sin valor [I] |
+| Guarda | `LAB_CHAIN_ID=80002`; chain id verificado en vivo al conectar y antes de cada envío; URL con credenciales o de aspecto productivo rechazada [V] |
 
 ## 2. Contratos Safe oficiales (v1.4.1, SafeL2)
-Direcciones canónicas publicadas en `@safe-global/safe-deployments` 1.37.67 para la red 80002. Los hashes del fixture coinciden con los hashes publicados por el paquete (test `B-A`) [V], y con el `eth_getCode` leído de Amoy el 2026-11-30 [V].
+Direcciones canónicas de `@safe-global/safe-deployments` 1.37.67 para la red 80002. **Verificado el 2026-11-30 por el preflight en dos proveedores independientes: los 8 hashes de código coinciden entre ambos, con el fixture y con los hashes publicados por el paquete [V].**
 
-| Contrato | Dirección | codeHash (keccak256 del runtime) |
+| Contrato | Dirección | codeHash |
 |---|---|---|
 | SafeL2 singleton | `0x29fcB43b46531BcA003ddC8FCB67FFE91900C762` | `0xb1f926978a0f44a2c0ec8fe822418ae969bd8c3f18d61e5103100339894f81ff` |
 | SafeProxyFactory | `0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67` | `0x50c3cdc4074750a7a974204a716c999edd37482f907608d960b2b025ee0b3317` |
@@ -30,104 +30,114 @@ Direcciones canónicas publicadas en `@safe-global/safe-deployments` 1.37.67 par
 | CreateCall | `0x9b35Af71d77eaf8d7e40252370304687390A1A52` | `0x2b3060c55fcb8275653e99ad511a71f67ba76934ed66a7d74d6e68b52afff889` |
 | SimulateTxAccessor | `0x3d4BA2E0884aa488718476ca2FB8Efc291A46199` | `0x91f82615581fc73b190b83d72e883608b25e392f72322035df1b13d51766cf8d` |
 
-No se despliega ningún contrato Safe: se usan los canónicos existentes. v1.5.0 **no** está desplegada en Amoy y no se usa [V: `safe-deployments`].
+No se despliega ningún contrato Safe. v1.5.0 no existe en Amoy y no se usa.
 
-## 3. Verificación previa de bytecode (solo lectura, "preflight")
-Antes de cualquier transacción, un script de solo lectura (a implementar: `scripts/amoy-preflight.ts`) debe, por **dos RPC distintos**:
-1. `eth_chainId == 0x13882` (80002) en ambos.
-2. Para cada dirección de la tabla: `keccak256(eth_getCode) == codeHash` de la tabla.
-3. Comparar el resultado de ambos RPC entre sí (detecta un RPC mentiroso) y con el hash publicado por `safe-deployments`.
-4. Comprobar soporte del opcode `MCOPY` (Cancun): `eth_call` con *state override* de código que use `0x5E`. Los contratos de laboratorio se compilaron con `evm_version = cancun` (OpenZeppelin 5.6.1 usa `mcopy`); si Amoy no lo soporta, el despliegue de `TestToken` fallaría [N: no verificado en Amoy; **requisito bloqueante**].
-5. Leer `eth_gasPrice` y `eth_feeHistory` para fijar el precio de gas real [N].
-Cualquier discrepancia aborta la ejecución.
+## 3. Preflight de solo lectura (implementado) [V]
+`npm run preflight:amoy` (`src/preflight/amoy.ts`, `scripts/amoy-preflight.ts`). Variables: `AMOY_RPC_PRIMARY`, `AMOY_RPC_SECONDARY`; opcional `LAB_DEPLOYER_ADDRESS` y `LAB_MIN_DEPLOYER_BALANCE_WEI`. Escribe `evidence/reports/amoy-preflight-<UTC>.json` (solo hosts, nunca URL completas) y sale con código 0 (GO) o 1 (NO-GO).
 
-## 4. Direcciones de laboratorio
-| Rol | Origen | Notas |
-|---|---|---|
-| Deployer / ejecutor | clave de testnet **nueva y exclusiva**, creada para este fin | Paga el gas. No es propietario del Safe. Nunca una clave que haya tocado Mainnet ni fondos reales |
-| 5 propietarios del Safe | 5 claves nuevas generadas con `ethers.Wallet.createRandom()` | Firman fuera de cadena: **no necesitan fondos** (el ejecutor paga) |
-| Safe 3/5 | `createProxyWithNonce` en la factory canónica, `saltNonce` fijo y registrado | Dirección predicha antes de desplegar y comparada tras |
-| `TestToken` (LABX), `TestBatch` | desplegados por el deployer | Sin valor; nombre/símbolo distintos de USDT0 [V] |
-
-**Bloqueante de implementación [B]:** hoy los propietarios son efímeros en memoria. Para operar un Safe en Amoy entre procesos hay que persistirlos **cifrados** (keystore JSON v3, passphrase pedida en tiempo de ejecución, carpeta `.lab-keys/` ya ignorada por git) y registrar solo direcciones en `evidence/`. Esto **no está implementado**. `scripts/lib/runtime.ts` hoy lee `LAB_FUNDER_PRIVATE_KEY` en claro desde `.env`; debe sustituirse por keystore cifrado o, como mínimo, revisarse (sección 11).
-
-## 5. Costes de gas estimados
-Gas **medido por ejecución** en anvil local con el mismo bytecode (`evidence/reports/gas-measured-local.json`) [V]. El precio de gas de Amoy **no se ha medido** [N]; se presentan escenarios.
-
-| Operación | Gas medido |
+| Check | Qué verifica |
 |---|---|
-| Deploy SafeProxy (`createProxyWithNonce`) | 352 824 |
+| C01 | dos endpoints distintos y de operadores distintos (mismo dominio registrable ⇒ FAIL) |
+| C02/C03 | alcanzables y `eth_chainId == 80002` (vía la guarda: URL productiva/credenciales ⇒ FAIL) |
+| C04 | números de bloque dentro de ±20 |
+| C05 | **mismo hash de bloque** (y parentHash) a tip−12 en ambos: detecta historias distintas |
+| C06 | tip no obsoleto frente al reloj local (≤300 s) |
+| C07 | **MCOPY (EIP-5656, Cancun) se ejecuta en ambos** (`eth_call` de init code sin `to`) |
+| C08 | los 8 contratos Safe: hash idéntico en ambos = fixture = `safe-deployments` |
+| C09 | mercado de comisiones: `baseFeePerGas` presente, `gasPrice` en (0, 1000 gwei] |
+| C10 (opcional) | deployer: nonce idéntico en ambos y saldo mínimo |
+
+Garantías: solo se pueden invocar 9 métodos de lectura (lista cerrada; cualquier otro lanza error); timeout por llamada y por conexión; reintentos acotados (3) **solo** para errores transitorios (408/429/5xx/timeout/reset), nunca para discrepancias; cualquier error ⇒ check FAIL ⇒ NO-GO. Probado con 20 tests contra anvils locales con chain 80002 (GO, mismo endpoint, mismo operador, cadena distinta, inalcanzable, sin respuesta, historias distintas, bloques divergentes, sin MCOPY con `--hardfork shanghai`, código Safe distinto o ausente, proveedor que miente 0x89, URL productiva/credenciales, tip obsoleto, gas excesivo, 408/429/503 recuperables, 400 sin reintento, financiación del deployer, y que la cabeza de la cadena no avanza) [V].
+
+### 3.1 Resultados reales contra Amoy (solo lectura)
+| Fecha UTC | Par de proveedores | Veredicto | Notas |
+|---|---|---|---|
+| 19:37:37 | publicnode + drpc | **NO-GO** | C06 y C09 fallaron por `408 Request Timeout` del plan gratuito de drpc (el resto PASS). El preflight falló en seguro. |
+| 19:38:58 | publicnode + drpc | **GO** | tras añadir reintentos acotados; 9/9 PASS |
+| 19:52:07 | publicnode + tenderly | **GO** | 9/9 PASS |
+Hallazgos reales: **MCOPY funciona en Amoy** (bloqueante de la Fase 2 resuelto [V]); los 8 contratos Safe tienen el código esperado [V]; `gasPrice` ≈ **81,5 gwei** y `baseFee` ≈ 30 gwei [V, volátil]; hashes de bloque idénticos entre operadores distintos [V].
+
+### 3.2 Riesgos del preflight
+Es una fotografía de un instante; GO **no** autoriza nada. Los RPC gratuitos limitan peticiones; dos operadores de verdad independientes es lo recomendable (publicnode + tenderly). Preflight debe repetirse inmediatamente antes de ejecutar.
+
+## 4. Claves y direcciones de laboratorio (implementado) [V]
+Arquitectura y límites en `docs/SECURITY.md`. Resumen:
+- `npm run keygen -- --network 80002` genera **1 deployer + 5 propietarios nuevos** (`Wallet.createRandom`), cada uno en un keystore JSON v3 cifrado con scrypt N=2^17, en `.lab-keys/80002/` (ignorado por git; creación exclusiva: nunca sobrescribe). Imprime **solo direcciones**.
+- Passphrase **solo** desde la variable de entorno `LAB_KEYSTORE_PASSPHRASE` (≥16 caracteres, 3+ clases, sin placeholders); un `.env` que la defina es **rechazado**.
+- Cada archivo lleva un marcador `testnet-only` (red, rol, índice); claves importadas, de otra red, o con KDF débil se **rechazan**.
+- El deployer debe ser **reconocido por el operador**: `LAB_DEPLOYER_ADDRESS_ACK` = la dirección que financió; se comprueba contra el manifiesto público **antes** de usar la passphrase.
+- Cualquier variable de entorno con clave/mnemónico (`PRIVATE_KEY`, `*_PRIVATE_KEY`, `MNEMONIC`…) o de aspecto productivo (`PROD`/`MAINNET` + `KEY`/`RPC`…) **aborta** la ejecución.
+- Las 10 claves públicas de Anvil/Hardhat (y claves triviales o con patrón) se rechazan.
+- Las claves de testnet **no** son de hardware: es validación criptográfica de laboratorio.
+
+## 5. Costes de gas
+Gas medido por ejecución local (`evidence/reports/gas-measured-local.json`, mismo bytecode) [V]; precio real de Amoy leído por el preflight: **≈ 81,5 gwei** [V, volátil].
+
+| Operación | Gas |
+|---|---|
+| Deploy SafeProxy | 352 824 |
 | Deploy `TestToken` | 962 210 |
 | Deploy `TestBatch` | 495 191 |
-| `mint` de LABX al Safe | 68 468 |
-| `execTransaction` ERC-20 transfer, 3 firmas | 123 395 |
-| `execTransaction` batch MultiSendCallOnly (3 transfers) | 150 881 |
-| `execTransaction` addOwnerWithThreshold | 109 092 |
-| `execTransaction` changeThreshold | 77 552 |
-| **Total del flujo mínimo** | **≈ 2 339 613** |
+| `mint` LABX | 68 468 |
+| Safe `execTransaction` ERC-20 transfer (3 firmas) | 123 395 |
+| Safe batch MultiSendCallOnly (3 transfers) | 150 881 |
+| Safe addOwnerWithThreshold | 109 092 |
+| Safe changeThreshold | 77 552 |
+| **Total flujo mínimo** | **2 339 613** |
 
-| Precio de gas (supuesto) | Coste total flujo mínimo |
+| Precio de gas | Coste del flujo mínimo |
 |---|---|
 | 30 gwei | ≈ 0,070 POL |
-| 50 gwei | ≈ 0,117 POL |
+| **81,5 gwei (medido hoy)** | **≈ 0,191 POL** |
 | 100 gwei | ≈ 0,234 POL |
+| 200 gwei (pico supuesto) | ≈ 0,468 POL |
+Con margen ×4 sobre el precio medido (≈ 0,76 POL) ⇒ **financiar el deployer con ≈ 1 POL de testnet** [I]. Los propietarios no necesitan fondos (firman fuera de cadena).
 
-Las pruebas negativas fallan en `estimateGas`/`eth_call` y no consumen gas. Contingencia recomendada: ×4 sobre el escenario de 100 gwei por reintentos y pruebas adicionales ⇒ **financiar el deployer con ≈ 1 POL de testnet** como máximo. [I]
+## 6. Financiación de testnet [OP]
+Solo el deployer, desde un faucet público de Amoy (disponibilidad y límites por verificar [N]). Prohibido comprar/transferir/puentear tokens con valor y financiar desde una dirección usada en Mainnet. Registrar la transacción de financiación (hash) fuera del código. `LAB_MIN_DEPLOYER_BALANCE_WEI` en el preflight comprueba el saldo.
 
-## 6. Requisitos de financiación de testnet
-- POL de testnet solo para el deployer, obtenido de un faucet público de Amoy (disponibilidad, límites y requisitos de cuenta por verificar) [N]. Los propietarios no necesitan fondos.
-- Prohibido: comprar, transferir o puentear tokens con valor. Prohibido financiar desde una dirección usada en Mainnet.
-- Registrar la transacción de financiación en `evidence/transactions/`.
-
-## 6b. Ensayo previo sin gas real (recomendado, sin transacciones en Amoy)
-`anvil --fork-url <RPC Amoy> --chain-id 80002` ejecuta localmente todo el procedimiento contra el estado real de los Safe canónicos de Amoy sin enviar nada a la red (solo lecturas). La guarda admite 80002 con URL local. Requiere adaptar `fundLocal` (hoy solo 31337) para usar `anvil_setBalance` en el fork [N: no implementado ni probado]. Es el paso 0 del procedimiento.
+## 6b. Ensayo previo sin gas real (recomendado)
+`anvil --fork-url <RPC Amoy> --chain-id 80002` permite ejecutar el procedimiento contra el estado real de Amoy sin enviar nada (solo lecturas). La guarda admite 80002 con URL local. **Pendiente [N]:** `fundLocal` solo funciona en 31337, así que hace falta un asistente de financiación del fork; no está implementado.
 
 ## 7. Riesgos de RPC
 | Riesgo | Mitigación |
 |---|---|
-| RPC que miente sobre `eth_chainId` | Guarda en vivo; lectura cruzada con 2º RPC; las transacciones se firman con el chainId configurado (EIP-155) y por tanto no son válidas en otra cadena [V para firma ethers: test G-F] |
-| RPC que miente sobre estado (saldos, nonce, código) en una cadena permitida | Preflight con 2 RPC; verificar recibos y logs en el explorador; la guarda **no** puede detectar esto [E] |
-| Cambio de cadena a mitad de ejecución | Guarda re-verifica antes de cada envío; probado con proxy que cambia a 0x89, nada llega al nodo [V: G-A] |
-| Rate limits / indisponibilidad | Reintentos acotados; abortar sin reenviar a ciegas (riesgo de nonce duplicado); TEST-015a cubre el comportamiento local [V] |
-| Reorganizaciones | Esperar N confirmaciones (propuesto 20) antes de dar un paso por válido [I] |
-| Nonce `pending` desfasado | Ya observado en anvil; en Amoy leer nonce `latest` y serializar envíos [I] |
-| Fuga de clave de API en URL/logs/evidencia | URL con credenciales rechazadas; las URL se reducen a host antes de guardar evidencia [V: G-E, E-B] |
-| Privacidad (IP, direcciones visibles en RPC público) | Aceptado para testnet; no usar RPC privado de producción |
+| RPC que miente sobre `eth_chainId` | guarda en vivo + preflight con 2 proveedores [V] |
+| RPC que miente sobre estado en cadena permitida | C05 (hash de bloque), C08 (código), nonce/saldo cruzados; **no** detectable si ambos mienten igual [I] |
+| Cambio de cadena a mitad de ejecución | la guarda re-verifica antes de cada envío; probado [V] |
+| Límites de tasa / 408 | reintentos acotados solo en preflight; en ejecución real no reenviar a ciegas (riesgo de nonce duplicado) [E] |
+| Reorganizaciones | esperar ≥ 20 confirmaciones antes de dar un paso por válido [I] |
+| `pending` nonce desfasado | en Amoy leer nonce `latest` y serializar envíos [I, visto solo en anvil] |
+| Clave de API en URL/logs/evidencia | URL con credenciales rechazadas; evidencias y logs reducen URL a host [V] |
+| Privacidad en RPC públicos | aceptado en testnet |
 
-## 8. Procedimiento de despliegue (cuando esté aprobado)
+## 8. Procedimiento (cuando esté aprobado)
 Cada paso termina con una comprobación; cualquier fallo detiene la ejecución.
-0. Ensayo con fork (6b) y revisión de resultados.
-1. Preflight de solo lectura (sección 3). Detener si algo difiere.
-2. Revisar `.env` con el revisor: `LAB_CHAIN_ID=80002`, URL sin credenciales, clave de deployer de testnet exclusiva; confirmar que **no** existe ninguna clave de producción en la máquina/sesión.
-3. Verificar el saldo del deployer (≥ coste estimado ×4) y su historial vacío en Mainnet [E].
-4. Generar los 5 propietarios y guardar el keystore cifrado (sección 4). Registrar direcciones.
-5. Predecir la dirección del Safe; desplegar con `createProxyWithNonce`; comparar con la predicha.
-6. Desplegar `TestToken` y `TestBatch`; registrar direcciones y `codeHash` frente a `out/*.json` (`deployedBytecode`).
-7. `mint` de LABX al Safe.
-8. Ejecutar un subconjunto acotado de CUS-002 en Amoy: TEST-003 a TEST-006, TEST-008, TEST-009 (addOwner/changeThreshold con restauración), con evidencia marcada `network: Polygon Amoy, chain_id: 80002`.
-9. Pruebas negativas (2 firmas, no-owner, datos alterados, nonce erróneo): solo `estimateGas`/`eth_call`, sin enviar.
-No se ejecutan en Amoy: DELEGATECALL a `DelegateWriter`, módulos y guards (TEST-010, TEST-012) salvo decisión expresa, por el riesgo de dejar el Safe inutilizable.
+0. [OP] Revisar este plan y el informe de Fase 3; aprobar por escrito.
+1. [OP] En un PowerShell **limpio** (sin `PRIVATE_KEY` etc. en el entorno): `$env:LAB_KEYSTORE_PASSPHRASE = Read-Host "passphrase"` y `npm run keygen -- --network 80002`. Anotar la dirección del deployer.
+2. [OP] Financiar **solo** esa dirección con ≈ 1 POL de testnet. `$env:LAB_DEPLOYER_ADDRESS_ACK = "<dirección del deployer>"`.
+3. `npm run preflight:amoy` inmediatamente antes (con `LAB_DEPLOYER_ADDRESS` y `LAB_MIN_DEPLOYER_BALANCE_WEI=300000000000000000`). Debe dar **GO**.
+4. En PowerShell: `$env:LAB_CHAIN_ID = "80002"`, `$env:LAB_RPC_URL = "<primario>"` y `npx tsx scripts/create-test-safe.ts`: predice la dirección, despliega el Safe 3/5 con los 5 propietarios del keystore y compara con la predicha.
+5. `scripts/deploy-test-contracts.ts` (LABX y TestBatch); registrar `codeHash` frente a `out/*.json`.
+6. Ejecutar un subconjunto acotado de CUS-002 en Amoy: TEST-003 a TEST-006, TEST-008 y TEST-009 con restauración. **[N/B] El arnés de pruebas con evidencia `network: Polygon Amoy` aún no existe** (hoy los tests CUS-002 corren sobre anvil local); hay que implementarlo antes de este paso.
+7. Negativas solo con `estimateGas`/`eth_call`. No ejecutar en Amoy: DELEGATECALL a `DelegateWriter`, módulos y guards.
 
 ## 9. Verificación posterior
-1. Safe: `VERSION == 1.4.1`, `getOwners()` == los 5 registrados, `getThreshold() == 3`, `nonce()` esperado, `getModulesPaginated` vacío, guard == 0, fallback handler == el canónico [N].
-2. Slot 0 del proxy == singleton canónico; `domainSeparator()` coincide con el calculado localmente con chainId 80002 [N].
-3. `codeHash` del proxy desplegado coincide con el de un proxy canónico y los de LABX/Batch con los artefactos locales [N].
-4. Recibos verificados en **dos** RPC y en el explorador (estado, logs `SafeMultiSigTransaction`, gas usado vs estimado).
-5. Generar informe: `npm run evidence:report` y regenerar `docs/TEST_TRACEABILITY_MATRIX.md`; registros con commit de git y `git_dirty` falso [V para el mecanismo].
-6. Ejecutar `scripts/audit.ts` y el escáner de evidencias; revisar que ningún informe contenga claves, frases ni URL con clave.
+Safe: `VERSION==1.4.1`, owners = 5 registrados, threshold 3, nonce esperado, sin módulos ni guard, fallback handler canónico; slot 0 = singleton canónico; `domainSeparator` con chainId 80002; recibos en 2 RPC y en el explorador; `codeHash` de LABX/Batch = artefactos locales; `npm run evidence:report`, matriz y `scripts/audit.ts`; ningún informe con claves, passphrase ni URL completa [N: todo pendiente de ejecución].
 
 ## 10. Criterios de aborto
-Chain ID distinto de 80002 en cualquiera de los RPC · hash de código distinto · discrepancia entre RPC · gas > 3× lo estimado · saldo del deployer inesperado · cualquier mensaje de la guarda · cualquier dirección o clave que no sea de laboratorio · cualquier transacción no iniciada por el procedimiento.
+Chain ID ≠ 80002 · hash de código distinto · discrepancia entre proveedores · preflight NO-GO · gas > 3× lo estimado · saldo inesperado · cualquier mensaje de la guarda o de la política de claves · dirección o clave que no sea del keystore de laboratorio · transacción no iniciada por el procedimiento.
 
-## 11. Aprobaciones necesarias antes de ejecutar
-- [ ] Revisión de este plan y de los hallazgos de `docs/PHASE_2_AUDIT_REPORT.md`.
-- [ ] Decisión sobre gestión de claves de testnet (keystore cifrado) e implementación revisada.
-- [ ] Clave de deployer de testnet **nueva**, exclusiva, revisada por el responsable; confirmación escrita de que no es de producción.
-- [ ] Financiación de testnet aprobada y limitada (≈ 1 POL).
-- [ ] RPC primario y secundario elegidos y probados.
-- [ ] Resultado del ensayo con fork y del preflight revisados.
-- [ ] Confirmación de soporte `MCOPY` en Amoy (o recompilar con `evm_version = paris` y OpenZeppelin compatible).
+## 11. Aprobaciones y estado de requisitos
+- [ ] Revisión de `PHASE_3_SECURITY_HARDENING_REPORT.md` y aprobación explícita de la siguiente fase **[OP]**
+- [x] Soporte MCOPY en Amoy verificado (preflight C07, 3 ejecuciones) [V]
+- [x] Persistencia cifrada de claves de laboratorio implementada y probada [V]
+- [x] Validaciones fail-closed del deployer implementadas y probadas [V]
+- [x] Preflight con dos proveedores implementado y probado; GO real ×2 [V]
+- [ ] Generar el keystore y financiar el deployer con ≈ 1 POL de testnet **[OP]**
+- [ ] Decidir el par de RPC (recomendado publicnode + tenderly) **[OP]**
+- [ ] Implementar el arnés de ejecución con evidencia en Amoy (paso 6) y el asistente de ensayo con fork **[B]**
 Esto no es una aprobación de hardware, custodia, gobernanza, financiación ni autorización legal.
 
 ## 12. Fuera de alcance
-Polygon Mainnet, fondos o tokens con valor, USDT0 real, contratos o wallets de producción de CryptLotto, claves o semillas de producción, hardware wallets reales.
+Polygon Mainnet; fondos o tokens con valor; USDT0 real; contratos o wallets de producción de CryptLotto; claves o semillas de producción; hardware wallets reales.

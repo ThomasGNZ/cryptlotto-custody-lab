@@ -22,8 +22,11 @@ export interface TypedDataPayload {
 }
 
 export interface SignOptions {
-  /** Expected signer; the signature is rejected unless it recovers to this address. */
-  expectedAddress?: string;
+  /**
+   * REQUIRED. The Safe owner address this signature must come from (taken from the Safe's on-chain owner list, never
+   * from the device). The signature is rejected unless it recovers to it; a device cannot vouch for its own address.
+   */
+  expectedAddress: string;
   derivationPath?: string;
   /** Allow falling back to hash-only signing (device cannot show the contents). Default false. */
   allowBlindHash?: boolean;
@@ -64,6 +67,18 @@ export class HardwareUnavailableError extends Error {
     this.name = "HardwareUnavailableError";
   }
 }
+export class MissingExpectedAddressError extends Error {
+  constructor(kind: SignerKind) {
+    super(`[HARDWARE] ${kind}: expectedAddress (the Safe owner address) is required; refusing to trust the device-reported address`);
+    this.name = "MissingExpectedAddressError";
+  }
+}
+/** Throws unless a syntactically valid expected owner address was supplied. */
+export function requireExpectedAddress(kind: SignerKind, opts: Partial<SignOptions> | undefined): string {
+  if (!opts?.expectedAddress) throw new MissingExpectedAddressError(kind);
+  try { return getAddress(opts.expectedAddress); } catch { throw new MissingExpectedAddressError(kind); }
+}
+
 export class UserRejectedError extends Error {
   constructor(kind: SignerKind) {
     super(`[HARDWARE] ${kind}: user rejected on device`);

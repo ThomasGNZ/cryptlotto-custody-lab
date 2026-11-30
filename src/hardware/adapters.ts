@@ -12,7 +12,7 @@
  */
 import {
   DEFAULT_PATH, BlindSigningRefusedError, HardwareUnavailableError, UserRejectedError,
-  assembleSignature, domainTypeFor, hashesOf, verifySignerOrThrow,
+  assembleSignature, domainTypeFor, hashesOf, requireExpectedAddress, verifySignerOrThrow,
   type DeviceInfo, type HardwareSigner, type SignOptions, type SignatureResult, type SignerCapabilities, type SignerKind, type TypedDataPayload,
 } from "./types.js";
 
@@ -59,9 +59,9 @@ export class LedgerAdapter implements HardwareSigner {
   async getAddress(path = DEFAULT_PATH): Promise<string> {
     return (await this.c().getAddress(noMPrefix(path), false)).address;
   }
-  async signTypedData(p: TypedDataPayload, opts: SignOptions = {}): Promise<SignatureResult> {
+  async signTypedData(p: TypedDataPayload, opts: SignOptions): Promise<SignatureResult> {
+    const expected = requireExpectedAddress(this.kind, opts);
     const path = noMPrefix(opts.derivationPath ?? DEFAULT_PATH);
-    const expected = opts.expectedAddress ?? (await this.getAddress(opts.derivationPath));
     let viaBlindHash = false;
     let res: { v: number; s: string; r: string };
     try {
@@ -128,9 +128,9 @@ export class TrezorAdapter implements HardwareSigner {
     if (!r.success) throw trezorError(r.payload);
     return r.payload.address;
   }
-  async signTypedData(p: TypedDataPayload, opts: SignOptions = {}): Promise<SignatureResult> {
+  async signTypedData(p: TypedDataPayload, opts: SignOptions): Promise<SignatureResult> {
+    const expected = requireExpectedAddress(this.kind, opts);
     const path = opts.derivationPath ?? DEFAULT_PATH;
-    const expected = opts.expectedAddress ?? (await this.getAddress(path));
     const r = await this.c().ethereumSignTypedData({
       path, metamask_v4_compat: true,
       data: { types: { EIP712Domain: domainTypeFor(p.domain), ...p.types }, primaryType: p.primaryType, domain: p.domain, message: p.message },
@@ -183,10 +183,10 @@ export class KeystoneAdapter implements HardwareSigner {
   async getAddress(path = DEFAULT_PATH): Promise<string> {
     return (await this.b().getAccount(path)).address;
   }
-  async signTypedData(p: TypedDataPayload, opts: SignOptions = {}): Promise<SignatureResult> {
+  async signTypedData(p: TypedDataPayload, opts: SignOptions): Promise<SignatureResult> {
+    const expected = requireExpectedAddress(this.kind, opts);
     const path = opts.derivationPath ?? DEFAULT_PATH;
     const acct = await this.b().getAccount(path);
-    const expected = opts.expectedAddress ?? acct.address;
     const requestId = cryptoRandomId();
     const chainId = Number(p.domain.chainId);
     const signDataJson = JSON.stringify({ types: { EIP712Domain: domainTypeFor(p.domain), ...p.types }, primaryType: p.primaryType, domain: p.domain, message: p.message }, (_k, v) => (typeof v === "bigint" ? v.toString() : v));

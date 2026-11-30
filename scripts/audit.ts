@@ -5,7 +5,9 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { Wallet } from "ethers";
 import { scanForSensitive } from "../src/evidence/summary.js";
+import { KNOWN_PUBLIC_DEV_ADDRESSES } from "../src/security/keys.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 type Sev = "CRITICAL" | "WARNING" | "INFO";
@@ -31,7 +33,8 @@ for (const f of files.filter((x) => !isBinaryish(x))) {
   for (const m of t.matchAll(/(private[_-]?key|secret|mnemonic|seed[_-]?phrase)\w*\s*[:=]\s*["']?(0x[0-9a-fA-F]{64}|[a-z]+(?: [a-z]+){11,23})["']?/gi)) {
     add("secrets", "CRITICAL", `${f}: ${m[1]} assigned a key/phrase-like literal`);
   }
-  for (const m of t.matchAll(/(PRIVATE_KEY|MNEMONIC|API_KEY)\s*=\s*(\S+)/g)) {
+  // tests/security/keys.test.ts holds deliberately fake .env bodies containing key variables to prove they are REFUSED
+  for (const m of f === "tests/security/keys.test.ts" ? [] : t.matchAll(/(PRIVATE_KEY|MNEMONIC|API_KEY)\s*=\s*(\S+)/g)) {
     if (m[2] && !/^(["']?["']?|#.*)$/.test(m[2])) add("secrets", "CRITICAL", `${f}: ${m[1]} has a value`);
   }
   // tests/unit/evidence-summary.test.ts contains a synthetic bearer string used to test the scanner itself
@@ -41,7 +44,8 @@ const lastCommits = sh("git", ["log", "--oneline", "-n", "1"]);
 add("secrets", "INFO", `git history: ${lastCommits.status === 0 && lastCommits.stdout.trim() ? "has commits (history not scanned by this script)" : "no commits yet; nothing in history"}`);
 
 // 2. mainnet references outside the allow-listed definition/test/doc files
-const MAINNET_ALLOWED = new Set(["src/security/networkGuard.ts", "src/evidence/summary.ts"]);
+// files whose job is to DETECT/BLOCK production networks or variables (definition context, reviewed)
+const MAINNET_ALLOWED = new Set(["src/security/networkGuard.ts", "src/evidence/summary.ts", "src/security/keys.ts", "src/preflight/amoy.ts"]);
 for (const f of files.filter((x) => isCode(x))) {
   // comment lines that state the prohibition (e.g. "137 is BLOCKED") are documentation, not references
   const t = text(f).split("\n").filter((l) => !/^\s*#.*(blocked|no mainnet|never|not allowed)/i.test(l)).join("\n");
@@ -56,7 +60,8 @@ const envEx = text(".env.example");
 if (/LAB_CHAIN_ID=(137|1)\b/.test(envEx)) add("mainnet-refs", "CRITICAL", ".env.example defaults to a mainnet chain id");
 
 // 3. addresses in non-test code
-const addrAllow = (a: string) => /^0x0{20,}/i.test(a) || /^0x(0{30}|0{24}[0-9a-f]{0,16})/i.test(a) || /^0x[0-9a-f]{0,6}0{34,}/i.test(a);
+const KNOWN_DEV = new Set(KNOWN_PUBLIC_DEV_ADDRESSES.map((a) => a.toLowerCase())); // public Anvil/Hardhat accounts, listed only to be REJECTED
+const addrAllow = (a: string) => KNOWN_DEV.has(a.toLowerCase()) ||/^0x0{20,}/i.test(a) || /^0x(0{30}|0{24}[0-9a-f]{0,16})/i.test(a) || /^0x[0-9a-f]{0,6}0{34,}/i.test(a);
 const fixtureAddrs = new Set<string>(Object.values(JSON.parse(text("fixtures/safe-v1.4.1-amoy.json") || '{"contracts":{}}').contracts as Record<string, { address: string }>).map((c) => c.address.toLowerCase()));
 const seen = new Map<string, string[]>();
 for (const f of files.filter((x) => isCode(x) && !isBinaryish(x))) {
@@ -113,6 +118,36 @@ for (const probe of [".env", ".env.local", "id.key", "mnemonic.txt", "node_modul
   if (r.status !== 0) add("gitignore", "CRITICAL", `${probe} is NOT ignored`);
 }
 add("gitignore", "INFO", "secret-like paths are ignored");
+
+// ---- Phase 3: key management checks ----
+{
+  // 8. well-known public development keys or any other 32-byte hex that is a KNOWN key, anywhere in tracked text
+  const known = new Set(KNOWN_PUBLIC_DEV_ADDRESSES.map((a) => a.toLowerCase()));
+  for (const f of files.filter((x) => !isBinaryish(x))) {
+    const t = text(f);
+    for (const m of new Set(t.match(/\b(?:0x)?[0-9a-fA-F]{64}\b/g) ?? [])) {
+      try {
+        if (known.has(new Wallet(m.startsWith("0x") ? m : "0x" + m).address.toLowerCase())) add("keys", "CRITICAL", `${f}: contains a PUBLIC well-known development private key`);
+      } catch { /* not a valid key scalar: ordinary hash */ }
+    }
+    if (/new Wallet\(\s*["']0x[0-9a-fA-F]{64}["']/.test(t)) add("keys", "CRITICAL", `${f}: Wallet constructed from a hard-coded key literal`);
+    // encrypted keystores must never be committed either
+    if (/"(?:Crypto|crypto)"\s*:\s*\{/.test(t) && /"(?:kdf|ciphertext)"/.test(t)) add("keys", "CRITICAL", `${f}: looks like an (encrypted) keystore JSON`);
+    if (!f.startsWith("tests/") && /LAB_KEYSTORE_PASSPHRASE\s*[=:]\s*["']?[A-Za-z0-9!#$%^&*_-]{8,}/.test(t) && !/Read-Host|<your/.test(t)) add("keys", "CRITICAL", `${f}: hard-coded keystore passphrase`);
+  }
+  const ex = text(".env.example").split("\n").filter((l) => !/^\s*#/.test(l));
+  for (const l of ex) if (/(PRIVATE_?KEY|MNEMONIC|SEED|PASSPHRASE|PASSWORD|SECRET)/i.test(l)) add("keys", "CRITICAL", `.env.example defines a secret-like variable: ${l.trim().slice(0, 40)}`);
+  // 9. the read-only preflight must not reference any sending primitive
+  const pre = text("src/preflight/amoy.ts");
+  if (/eth_send|sendTransaction|executeTransaction|eth_sign|personal_|\.deploy\(|anvil_/.test(pre.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""))) add("preflight", "CRITICAL", "src/preflight/amoy.ts references a sending/state-changing primitive");
+  else add("preflight", "INFO", "src/preflight/amoy.ts references no sending primitive (comments excluded)");
+  // 10. gitignore covers the key directory
+  for (const probe of [".lab-keys/x", ".lab-keys/80002/owner-1.json", ".lab-keys/80002/manifest.json"]) {
+    if (sh("git", ["check-ignore", "-q", probe]).status !== 0) add("gitignore", "CRITICAL", `${probe} is NOT ignored`);
+  }
+  if (sh("git", ["ls-files", ".lab-keys"]).stdout.trim()) add("keys", "CRITICAL", "files under .lab-keys/ are tracked");
+  add("keys", "INFO", "key checks: no known public keys, no keystore JSON, no hard-coded passphrase outside tests, .env.example clean, .lab-keys ignored");
+}
 
 const critical = findings.filter((f) => f.severity === "CRITICAL").length;
 const report = {

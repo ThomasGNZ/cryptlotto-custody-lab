@@ -11,7 +11,7 @@ import {
   type LedgerEthClient, type TrezorConnectClient, type KeystoneQrBridge,
 } from "../../src/hardware/adapters.js";
 import {
-  BlindSigningRefusedError, HardwareUnavailableError, SignatureMismatchError, UserRejectedError, type TypedDataPayload,
+  MissingExpectedAddressError, BlindSigningRefusedError, HardwareUnavailableError, SignatureMismatchError, UserRejectedError, type TypedDataPayload,
 } from "../../src/hardware/types.js";
 
 const payload: TypedDataPayload = {
@@ -52,7 +52,7 @@ describe("hardware adapters (plumbing, fake vendor clients)", () => {
     const info = await s.getDeviceInfo();
     expect(info.isHardware).toBe(false);
     expect(info.notes.join()).toMatch(/NOT a hardware validation/);
-    const r = await s.signTypedData(payload);
+    const r = await s.signTypedData(payload, { expectedAddress: w.address });
     expect(r.isHardware).toBe(false);
     expect(r.signer).toBe(w.address);
   });
@@ -63,7 +63,7 @@ describe("hardware adapters (plumbing, fake vendor clients)", () => {
       expect(s).toBeInstanceOf(UnavailableSigner);
       await expect(s.getDeviceInfo()).rejects.toThrow(HardwareUnavailableError);
       await expect(s.getAddress()).rejects.toThrow(HardwareUnavailableError);
-      await expect(s.signTypedData(payload)).rejects.toThrow(HardwareUnavailableError);
+      await expect(s.signTypedData(payload, { expectedAddress: "0x00000000000000000000000000000000000000aa" })).rejects.toThrow(HardwareUnavailableError);
     }
     await expect(new LedgerAdapter().getAddress()).rejects.toThrow(HardwareUnavailableError);
     await expect(new TrezorAdapter().getAddress()).rejects.toThrow(HardwareUnavailableError);
@@ -73,7 +73,7 @@ describe("hardware adapters (plumbing, fake vendor clients)", () => {
   it("ledger: strips m/, adds EIP712Domain, verifies recovered signer", async () => {
     const w = newLabWallet();
     const { client, calls } = fakeLedger(w);
-    const r = await new LedgerAdapter(client).signTypedData(payload);
+    const r = await new LedgerAdapter(client).signTypedData(payload, { expectedAddress: w.address });
     expect(r.signer).toBe(w.address);
     const call = calls.find((c) => c.fn === "signEIP712Message")!;
     expect(call.args[0]).toBe("44'/60'/0'/0/0");
@@ -85,8 +85,8 @@ describe("hardware adapters (plumbing, fake vendor clients)", () => {
   it("ledger: hash-only fallback is refused unless explicitly allowed, and is flagged when used", async () => {
     const w = newLabWallet();
     const { client } = fakeLedger(w, { failFull: new Error("unsupported") });
-    await expect(new LedgerAdapter(client).signTypedData(payload)).rejects.toThrow(BlindSigningRefusedError);
-    const r = await new LedgerAdapter(client).signTypedData(payload, { allowBlindHash: true });
+    await expect(new LedgerAdapter(client).signTypedData(payload, { expectedAddress: w.address })).rejects.toThrow(BlindSigningRefusedError);
+    const r = await new LedgerAdapter(client).signTypedData(payload, { allowBlindHash: true, expectedAddress: w.address });
     expect(r.viaBlindHash).toBe(true);
     expect(r.signer).toBe(w.address);
   });
@@ -94,7 +94,7 @@ describe("hardware adapters (plumbing, fake vendor clients)", () => {
   it("ledger: user rejection is not retried as blind-hash", async () => {
     const w = newLabWallet();
     const { client, calls } = fakeLedger(w, { failFull: Object.assign(new Error("denied by the user"), { statusCode: 0x6985 }) });
-    await expect(new LedgerAdapter(client).signTypedData(payload, { allowBlindHash: true })).rejects.toThrow(UserRejectedError);
+    await expect(new LedgerAdapter(client).signTypedData(payload, { allowBlindHash: true, expectedAddress: w.address })).rejects.toThrow(UserRejectedError);
     expect(calls.some((c) => c.fn === "signEIP712HashedMessage")).toBe(false);
   });
 
@@ -116,7 +116,7 @@ describe("hardware adapters (plumbing, fake vendor clients)", () => {
         return { success: true, payload: { address: w.address, signature: (await w.signTypedData(p.data.domain as never, types, p.data.message)).slice(2) } };
       },
     };
-    const r = await new TrezorAdapter(ok).signTypedData(payload);
+    const r = await new TrezorAdapter(ok).signTypedData(payload, { expectedAddress: w.address });
     expect(r.signer).toBe(w.address);
     const rejected: TrezorConnectClient = { ...ok, async ethereumSignTypedData() { return { success: false, payload: { error: "Cancelled", code: "Failure_ActionCancelled" } }; } };
     await expect(new TrezorAdapter(rejected).signTypedData(payload, { expectedAddress: w.address })).rejects.toThrow(UserRejectedError);
@@ -132,8 +132,26 @@ describe("hardware adapters (plumbing, fake vendor clients)", () => {
         return { requestId: mutateId ? "other" : req.requestId, signatureHex: await w.signTypedData(payload.domain as never, payload.types, payload.message) };
       },
     });
-    expect((await new KeystoneAdapter(mk(false)).signTypedData(payload)).signer).toBe(w.address);
-    await expect(new KeystoneAdapter(mk(true)).signTypedData(payload)).rejects.toThrow(/requestId/);
+    expect((await new KeystoneAdapter(mk(false)).signTypedData(payload, { expectedAddress: w.address })).signer).toBe(w.address);
+    await expect(new KeystoneAdapter(mk(true)).signTypedData(payload, { expectedAddress: w.address })).rejects.toThrow(/requestId/);
     expect(getAddress(w.address)).toBe(w.address);
+  });
+
+  it("expectedAddress is REQUIRED: no adapter trusts the address reported by the device itself", async () => {
+    const w = newLabWallet();
+    const { client } = fakeLedger(w);
+    const trezor: TrezorConnectClient = {
+      async ethereumGetAddress() { return { success: true, payload: { address: w.address } }; },
+      async ethereumSignTypedData() { throw new Error("must not be reached"); },
+    };
+    const ks: KeystoneQrBridge = {
+      async getAccount() { return { address: w.address, xfp: "F23F9FD2" }; },
+      async requestTypedDataSignature() { throw new Error("must not be reached"); },
+    };
+    for (const s of [new LedgerAdapter(client), new TrezorAdapter(trezor), new KeystoneAdapter(ks), new SoftwareLabSigner(w)]) {
+      await expect((s as any).signTypedData(payload), s.kind).rejects.toThrow(MissingExpectedAddressError);
+      await expect((s as any).signTypedData(payload, {}), s.kind).rejects.toThrow(MissingExpectedAddressError);
+      await expect((s as any).signTypedData(payload, { expectedAddress: "not-an-address" }), s.kind).rejects.toThrow(MissingExpectedAddressError);
+    }
   });
 });

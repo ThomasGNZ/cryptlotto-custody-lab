@@ -1,7 +1,7 @@
 {
   "project": "CryptLotto Custody Lab",
   "kind": "internal-audit",
-  "generated_at": "2026-11-30T19:15:10.374Z",
+  "generated_at": "2026-11-30T19:55:07.630Z",
   "limitations": [
     "Static, heuristic checks; not an external security audit",
     "Git history not scanned (no commits yet)",
@@ -10,7 +10,7 @@
   "counts": {
     "CRITICAL": 0,
     "WARNING": 0,
-    "INFO": 15
+    "INFO": 19
   },
   "verdict_static": "no critical static findings",
   "findings": [
@@ -23,6 +23,16 @@
       "check": "mainnet-refs",
       "severity": "INFO",
       "detail": "scripts/audit.ts: mainnet, MAINNET, 137, polygon-mainnet, 0x89 (guard/definition context)"
+    },
+    {
+      "check": "mainnet-refs",
+      "severity": "INFO",
+      "detail": "src/preflight/amoy.ts: mainnet (guard/definition context)"
+    },
+    {
+      "check": "mainnet-refs",
+      "severity": "INFO",
+      "detail": "src/security/keys.ts: MAINNET (guard/definition context)"
     },
     {
       "check": "mainnet-refs",
@@ -47,7 +57,7 @@
     {
       "check": "dependencies",
       "severity": "INFO",
-      "detail": "forge-std v1.10.0 vendored in lib/ (60 tracked files); OpenZeppelin 5.6.1 via npm"
+      "detail": "forge-std v1.10.0 vendored in lib/ (41 tracked files); OpenZeppelin 5.6.1 via npm"
     },
     {
       "check": "tx-paths",
@@ -88,6 +98,16 @@
       "check": "gitignore",
       "severity": "INFO",
       "detail": "secret-like paths are ignored"
+    },
+    {
+      "check": "preflight",
+      "severity": "INFO",
+      "detail": "src/preflight/amoy.ts references no sending primitive (comments excluded)"
+    },
+    {
+      "check": "keys",
+      "severity": "INFO",
+      "detail": "key checks: no known public keys, no keystore JSON, no hard-coded passphrase outside tests, .env.example clean, .lab-keys ignored"
     }
   ]
 }

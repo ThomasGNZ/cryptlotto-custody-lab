@@ -68,13 +68,15 @@ function ledgerFailing(w: Wallet, err: Error) {
 
 describe("P3 hardware adapter", () => {
   it("H-A: a transport error (not an 'unsupported' error) must NOT trigger a silent downgrade to blind hash signing", async () => {
-    const { client, calls } = ledgerFailing(newLabWallet(), new Error("transport closed unexpectedly"));
-    await expect(new LedgerAdapter(client).signTypedData(payload, { allowBlindHash: true })).rejects.toThrow(/transport closed/);
+    const w = newLabWallet();
+    const { client, calls } = ledgerFailing(w, new Error("transport closed unexpectedly"));
+    await expect(new LedgerAdapter(client).signTypedData(payload, { allowBlindHash: true, expectedAddress: w.address })).rejects.toThrow(/transport closed/);
     expect(calls).not.toContain("hash");
   });
   it("H-B: without allowBlindHash the ORIGINAL error is reported, not a misleading 'blind signing refused'", async () => {
-    const { client } = ledgerFailing(newLabWallet(), new Error("device locked"));
-    const err = await new LedgerAdapter(client).signTypedData(payload).catch((e) => e);
+    const w = newLabWallet();
+    const { client } = ledgerFailing(w, new Error("device locked"));
+    const err = await new LedgerAdapter(client).signTypedData(payload, { expectedAddress: w.address }).catch((e) => e);
     expect(err).not.toBeInstanceOf(BlindSigningRefusedError);
     expect(String(err.message)).toMatch(/device locked/);
   });

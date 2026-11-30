@@ -1,6 +1,6 @@
 # CUS-002 Compliance Matrix (Document 11) — CryptLotto Custody Lab
 
-Generated: 2026-11-30T19:13:12.291Z
+Generated: 2026-11-30T19:51:43.987Z
 
 > Laboratory results on local anvil / software lab wallets. Not hardware validation, not production, not an approval of hardware, custody, governance, financing or legal authorisation.
 

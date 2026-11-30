@@ -69,5 +69,42 @@ out.push(
   "- **TEST-015 y TEST-018** figuran NOT TESTED porque solo un subconjunto (015a RPC, 018a direcciones) está automatizado.",
   "",
 );
+// ---- Appendix: hardening tests (NOT Document 11 ids) with their REAL results from the last `npm run test:report` ----
+const AREA: [RegExp, string][] = [
+  [/^tests\/security\/(networkGuard|rpc-swap)/, "Network Guard"], [/^tests\/security\/keys|keygen-runtime/, "Gestión de claves / deployer / .env"],
+  [/^tests\/preflight/, "Preflight Amoy"], [/^tests\/safe/, "Safe 3/5"], [/^tests\/eip712/, "EIP-712 / SafeTx"],
+  [/^tests\/cus002/, "CUS-002 (Documento 11)"], [/^tests\/hardware/, "Adaptadores hardware (plomería, no hardware)"],
+  [/^tests\/audit\/p1/, "Auditoría: Network Guard"], [/^tests\/audit\/p2/, "Auditoría: firmas / nonces / bytecode"],
+  [/^tests\/audit\/p3/, "Auditoría: decoder / hardware / evidencias"], [/^tests\/audit\/p4/, "Auditoría: Safe 3/5 10 pasos"],
+  [/^tests\/audit\/(p5|p6|p7)/, "Auditoría: gas / política / higiene"], [/^tests\/unit/, "Unitarias (evidencias)"], [/^tests\/(erc20|batch|governance)/, "Otras"],
+];
+const vitestFile = fileURLToPath(new URL("../evidence/reports/vitest-results.json", import.meta.url));
+out.push("", "## Anexo: pruebas de endurecimiento y regresión (no son IDs del Documento 11)");
+if (existsSync(vitestFile)) {
+  const v = JSON.parse((await import("node:fs")).readFileSync(vitestFile, "utf8"));
+  out.push("", `Fuente: \`evidence/reports/vitest-results.json\` (generado ${v.generated_at}, commit ${String(v.git_commit).slice(0, 8)}${v.git_dirty ? "+dirty" : ""}, Node ${v.node}). Reproducir: \`npm run test:report\`.`,
+    "", `**Totales:** ${v.totals.tests} tests en ${v.totals.files} archivos: PASS ${v.totals.PASS}, FAIL ${v.totals.FAIL}, NOT TESTED ${v.totals["NOT TESTED"]}.`, "",
+    "| Área | Archivo | Tests | PASS | FAIL |", "|---|---|---|---|---|");
+  for (const f of v.per_file as { file: string; tests: number; PASS: number; FAIL: number }[]) {
+    out.push(`| ${AREA.find(([re]) => re.test(f.file))?.[1] ?? "Otros"} | ${f.file} | ${f.tests} | ${f.PASS} | ${f.FAIL} |`);
+  }
+  out.push("", "<details><summary>Detalle por test</summary>", "", "| Archivo | Test | Resultado |", "|---|---|---|");
+  for (const t of v.tests as { file: string; name: string; status: string }[]) out.push(`| ${t.file} | ${t.name.replace(/\|/g, "\\|")} | ${t.status} |`);
+  out.push("", "</details>");
+} else {
+  out.push("", "NOT TESTED: no `evidence/reports/vitest-results.json` found; run `npm run test:report`.");
+}
+// ---- Preflight de Amoy (lectura): resultado real más reciente ----
+{
+  const fs = await import("node:fs");
+  const dir = fileURLToPath(new URL("../evidence/reports/", import.meta.url));
+  const files = fs.readdirSync(dir).filter((n) => /^amoy-preflight-.*\.json$/.test(n)).sort();
+  out.push("", "## Preflight real de Polygon Amoy (solo lectura, sin transacciones)", "");
+  if (!files.length) out.push("NOT TESTED: no se ha ejecutado `npm run preflight:amoy` contra Amoy.");
+  for (const n of files) {
+    const r = JSON.parse(fs.readFileSync(dir + n, "utf8"));
+    out.push(`- \`${n}\`: **${r.verdict}** (${r.checks.filter((c: any) => c.status === "PASS").length}/${r.checks.length} checks PASS; fallidos: ${r.checks.filter((c: any) => c.status === "FAIL").map((c: any) => c.id).join(", ") || "ninguno"}; transacciones enviadas: ${r.transactions_sent}; proveedores: ${r.providers.primary} + ${r.providers.secondary}).`);
+  }
+}
 writeFileSync(fileURLToPath(new URL("../docs/TEST_TRACEABILITY_MATRIX.md", import.meta.url)), out.join("\n"));
 console.log(`wrote docs/TEST_TRACEABILITY_MATRIX.md (${records.length} evidence records read)`);

@@ -1,0 +1,51 @@
+$ forge build
+   │             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   │
+   ╰ help: https://getfoundry.sh/forge/linting/reentrancy-events
+[exit 0]
+
+$ forge test
+[PASS] test_runs_on_local_and_amoy() (gas: 4503119)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 23.24ms (24.93ms CPU time)
+
+Ran 3 test suites in 32.61ms (66.18ms CPU time): 17 tests passed, 0 failed, 0 skipped (17 total tests)
+[exit 0]
+
+$ npm run typecheck
+
+> cryptlotto-custody-lab@0.1.0 typecheck
+> tsc --noEmit
+[exit 0]
+
+$ npm run test:report
+
+> cryptlotto-custody-lab@0.1.0 test:report
+> vitest run --reporter=json --outputFile=.vitest-raw.json && tsx scripts/summarize-vitest.ts
+
+JSON report written to C:/Users/thoma/Documents/CryptoAD/cryptlotto-custody-lab/.vitest-raw.json
+{"files":22,"tests":150,"PASS":150,"FAIL":0,"NOT TESTED":0}
+[exit 0]
+
+$ npm run test:security
+
+
+ Test Files  5 passed (5)
+      Tests  36 passed (36)
+   Start at  14:50:27
+   Duration  71.68s (tests 92%, import 7%)
+[exit 0]
+
+$ npm run evidence:report
+TEST-015  auto=NOT TESTED hw=NOT TESTED complete=false
+TEST-017  auto=PASS       hw=NOT TESTED complete=false
+TEST-018  auto=NOT TESTED hw=NOT TESTED complete=false
+[exit 0]
+
+$ npx tsx scripts/generate-traceability.ts
+wrote docs/TEST_TRACEABILITY_MATRIX.md (17 evidence records read)
+[exit 0]
+
+$ npx tsx scripts/audit.ts
+{ CRITICAL: 0, WARNING: 0, INFO: 19 } no critical static findings
+[exit 0]
+

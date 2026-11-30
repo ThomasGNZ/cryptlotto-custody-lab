@@ -11,6 +11,12 @@ export interface Policy {
   allowDelegateCall: boolean;
   allowAdmin: boolean;
   allowApprovals: boolean;
+  /** Max inner calls of a MultiSend (default 25): bounds gas/DoS and review burden. */
+  maxBatchSize?: number;
+  /** When approvals are allowed, the largest permitted approve/permit amount. */
+  maxApproval?: bigint;
+  /** Zero-amount transfers are address-poisoning vectors; refused unless explicitly allowed. */
+  allowZeroTransfers?: boolean;
 }
 
 export interface Finding {
@@ -22,6 +28,8 @@ export interface Finding {
 export function evaluatePolicy(d: DecodedCall, p: Policy): Finding[] {
   const f: Finding[] = [];
   const leaf = d.kind === "multisend" ? d.inner ?? [] : [d];
+  if (d.kind === "multisend" && leaf.length > (p.maxBatchSize ?? 25)) f.push({ rule: "batch-too-large", detail: `${leaf.length} inner calls > ${p.maxBatchSize ?? 25}` });
+  if (d.kind === "multisend" && leaf.length === 0) f.push({ rule: "empty-batch", detail: "MultiSend with no inner calls" });
   if (d.operation === 1 && d.kind !== "multisend") f.push({ rule: "no-delegatecall", detail: `DELEGATECALL to ${d.to}` });
   if (d.kind === "multisend" && d.flags.includes("DELEGATECALL") && d.risk === "critical") f.push({ rule: "no-delegatecall", detail: `DELEGATECALL to unknown multisend ${d.to}` });
   const tokens = p.tokens.map(getAddress);
@@ -34,10 +42,14 @@ export function evaluatePolicy(d: DecodedCall, p: Policy): Finding[] {
     if (c.kind === "erc20.approve" && !p.allowApprovals) f.push({ rule: "no-approve", detail: `approve ${c.args.spender}` });
     if (c.kind === "erc20.permit" && !p.allowApprovals) f.push({ rule: "no-permit", detail: `permit spender ${c.args.spender} value ${c.args.value}` });
     if (c.flags.includes("UNLIMITED_ALLOWANCE") && !p.allowApprovals) f.push({ rule: "no-unlimited-allowance", detail: c.kind });
+    if ((c.kind === "erc20.approve" || c.kind === "erc20.permit") && p.allowApprovals && p.maxApproval !== undefined) {
+      if (BigInt(c.args.amount ?? c.args.value) > p.maxApproval) f.push({ rule: "approval-over-cap", detail: `${c.args.amount ?? c.args.value} > ${p.maxApproval}` });
+    }
     if (c.kind === "erc20.transferFrom") f.push({ rule: "no-transferFrom", detail: `from ${c.args.from}` });
     if (c.kind === "erc20.transfer") {
       if (!tokens.includes(c.to)) f.push({ rule: "token-allowlist", detail: `token ${c.to}` });
       if (!recips.includes(getAddress(c.args.to))) f.push({ rule: "recipient-allowlist", detail: `recipient ${c.args.to}` });
+      if (BigInt(c.args.amount) === 0n && !p.allowZeroTransfers) f.push({ rule: "no-zero-transfer", detail: `0 to ${c.args.to}` });
       if (BigInt(c.args.amount) > p.maxAmount) f.push({ rule: "max-amount", detail: `${c.args.amount} > ${p.maxAmount}` });
     }
   }

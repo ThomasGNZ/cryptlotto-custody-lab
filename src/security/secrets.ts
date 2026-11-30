@@ -29,3 +29,11 @@ export function redactUrls(text: string): string {
     }
   });
 }
+
+/** Replaces every registered lab secret (keys, passphrases) and every URL path before text reaches a console or file. */
+export function redactSecrets(text: string): string {
+  let out = text;
+  // secrets are stored lower-cased; match case-insensitively (passphrases keep their original case in the wild)
+  for (const s of secrets) out = out.replace(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "[REDACTED]");
+  return redactUrls(out);
+}

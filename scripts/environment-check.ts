@@ -1,11 +1,15 @@
-import "dotenv/config";
+import { resolve } from "node:path";
+import { loadDotEnvSafely } from "../src/security/envFile.js";
+import { assertSafeKeyEnvironment } from "../src/security/keys.js";
 import { readFileSync } from "node:fs";
 import { loadLabConfig, createGuardedProvider, NetworkGuardError } from "../src/security/networkGuard.js";
 
 type Check = { name: string; ok: boolean; detail: string };
+loadDotEnvSafely(resolve(process.cwd(), ".env")); // refuses a .env that holds secrets
 const checks: Check[] = [];
 const add = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
 
+try { assertSafeKeyEnvironment(); checks.push({ name: "no raw key material / production vars in environment", ok: true, detail: "clean" }); } catch (err) { checks.push({ name: "no raw key material / production vars in environment", ok: false, detail: (err as Error).message.slice(0, 200) }); }
 const major = Number(process.versions.node.split(".")[0]);
 add("node>=20", major >= 20, process.version);
 

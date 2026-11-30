@@ -1,12 +1,13 @@
 /** Builds and signs (3 of 5) a transfer, a batch and an admin proposal; writes proposals + signatures (no keys). Executes nothing. */
 import { ContractFactory, Interface, getAddress } from "ethers";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { labRuntime, artifact } from "./lib/runtime.js";
-import { createLabOwners, deployLabSafe, LAB_THRESHOLD } from "../src/safe/labSafe.js";
+import { labRuntime, artifact, logSafe, main } from "./lib/runtime.js";
+import { deployLabSafe, LAB_THRESHOLD } from "../src/safe/labSafe.js";
 import { mergeSignatures, signAsOwner } from "../src/safe/proposal.js";
 
-const { cfg, provider, deployer } = await labRuntime();
-const owners = createLabOwners();
+await main(async () => {
+const { cfg, provider, deployer, owners: ownerWallets } = await labRuntime();
+const owners = ownerWallets.map((w) => ({ wallet: w, address: w.address }));
 const { safe } = await deployLabSafe(provider, deployer, { owners: owners.map((o) => o.address), threshold: LAB_THRESHOLD, saltNonce: String(Date.now()) });
 const safeAddress = await safe.getAddress();
 const t = artifact("TestToken.sol", "TestToken");
@@ -30,4 +31,5 @@ for (const [name, tx] of Object.entries(proposals)) {
 }
 mkdirSync(new URL("../evidence/transactions/", import.meta.url), { recursive: true });
 writeFileSync(new URL(`../evidence/transactions/proposals-${cfg.chainId}.json`, import.meta.url), JSON.stringify(out, null, 2));
-console.log(`wrote proposals-${cfg.chainId}.json (${Object.keys(proposals).join(", ")}); nothing executed`);
+logSafe(`wrote proposals-${cfg.chainId}.json (${Object.keys(proposals).join(", ")}); nothing executed`);
+});

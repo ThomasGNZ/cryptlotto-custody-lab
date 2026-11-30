@@ -13,6 +13,8 @@
 
 | Phase-2 audit (2026-11-30) | Independent review + 25 probe tests + Safe 3/5 10-step validation; 11 defects found, fixed and re-verified; see docs/PHASE_2_AUDIT_REPORT.md. Amoy plan prepared, NOT executed. |
 
-Current totals (supersede the per-phase counts above): forge 17/17, vitest 103/103 (17 files), static audit 0 critical / 0 warning. Fixes are uncommitted.
+**Phase 3 hardening (2026-11-30):** Encrypted keystore + fail-closed env/deployer, Amoy read-only preflight (2 providers, MCOPY), mandatory expectedAddress, policy additions. 12 defects found/fixed; see docs/PHASE_3_SECURITY_HARDENING_REPORT.md. Real Amoy preflight: GO x2 (1 NO-GO from provider 408 before retries). Nothing deployed or sent on Amoy. Remaining: operator actions + Amoy evidence harness (BLOCKED).
+
+Current totals (supersede the per-phase counts above): forge 17/17, vitest 150/150 (22 files), test:security 36/36, static audit 0 critical / 0 warning / 19 info. Evidence: 17 records (15 PASS, 2 NOT TESTED); hardware matrix 56/56 NOT TESTED. TEST-001/002/016/019+ not tracked (Document 11 text not provided).
 
 No hardware device has been validated. All hardware-dependent tests are NOT TESTED.

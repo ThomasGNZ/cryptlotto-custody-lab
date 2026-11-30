@@ -1,7 +1,7 @@
 import type { Wallet } from "ethers";
 import {
   type DeviceInfo, type HardwareSigner, type SignOptions, type SignatureResult, type SignerCapabilities, type TypedDataPayload,
-  verifySignerOrThrow,
+  requireExpectedAddress, verifySignerOrThrow,
 } from "./types.js";
 
 /**
@@ -22,9 +22,10 @@ export class SoftwareLabSigner implements HardwareSigner {
   async getAddress(): Promise<string> {
     return this.wallet.address;
   }
-  async signTypedData(p: TypedDataPayload, opts: SignOptions = {}): Promise<SignatureResult> {
+  async signTypedData(p: TypedDataPayload, opts: SignOptions): Promise<SignatureResult> {
+    const expected = requireExpectedAddress(this.kind, opts);
     const signature = await this.wallet.signTypedData(p.domain as never, p.types, p.message);
-    const signer = verifySignerOrThrow(p, signature, opts.expectedAddress ?? this.wallet.address);
+    const signer = verifySignerOrThrow(p, signature, expected);
     return { signature, signer, kind: this.kind, isHardware: false, viaBlindHash: false };
   }
 }

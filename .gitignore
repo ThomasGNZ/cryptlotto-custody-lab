@@ -17,3 +17,4 @@ evidence/test-results/*.json
 evidence/transactions/*.json
 .DS_Store
 .lab-keys/
+.vitest-raw.json

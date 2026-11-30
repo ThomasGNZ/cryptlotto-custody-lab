@@ -2,7 +2,7 @@
   "summary": {
     "project": "CryptLotto Custody Lab",
     "scope_statement": "Laboratory results on local anvil / software lab wallets. Not hardware validation, not production, not an approval of hardware, custody, governance, financing or legal authorisation.",
-    "generated_at": "2026-11-30T19:13:12.291Z",
+    "generated_at": "2026-11-30T19:51:43.987Z",
     "software_versions": {
       "node": "v24.19.0",
       "ethers": "6.17.0",
@@ -19,8 +19,8 @@
       "BLOCKED": 0,
       "NOT TESTED": 2,
       "records_claiming_hardware_validation": 0,
-      "oldest_record": "2026-11-30T19:10:48.851Z",
-      "newest_record": "2026-11-30T19:12:10.273Z"
+      "oldest_record": "2026-11-30T19:47:58.347Z",
+      "newest_record": "2026-11-30T19:49:26.384Z"
     },
     "cus002_matrix": {
       "tests_in_catalog": 15,
@@ -59,8 +59,8 @@
         {
           "id": "TEST-003",
           "status": "PASS",
-          "sha256": "07a7374b93779494c40f29e2a90ed7f7c4daed261e75f9c825dd73f8210bdff0",
-          "timestamp": "2026-11-30T19:12:10.062Z"
+          "sha256": "5b7475104243bd41619a78f14ae76bc2163ac13e4f6f8ad15b05a4164e39caa5",
+          "timestamp": "2026-11-30T19:49:26.230Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -81,8 +81,8 @@
         {
           "id": "TEST-004",
           "status": "PASS",
-          "sha256": "88e2ec2546db5fbd6d422e7226f46471d01a748e71bb6c0029f50eacbf7df511",
-          "timestamp": "2026-11-30T19:12:10.267Z"
+          "sha256": "d3b15fe66f1838286f2b316f1ce27b0ec61fbc708e259c2256eb3fc9a9c2086f",
+          "timestamp": "2026-11-30T19:49:26.379Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -103,8 +103,8 @@
         {
           "id": "TEST-005",
           "status": "PASS",
-          "sha256": "32e7945cde7cbdddce02b0327de0b64fd1759c0ce0ee6ad90f733aa77bb9e59e",
-          "timestamp": "2026-11-30T19:12:10.269Z"
+          "sha256": "44b54d7e01add4499cd4692419d5b857f3f56b4cb4d3b1ca3da51c2b21f6d51a",
+          "timestamp": "2026-11-30T19:49:26.381Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -125,8 +125,8 @@
         {
           "id": "TEST-006",
           "status": "PASS",
-          "sha256": "d750a2f43f230618208592e512b94599d0655bf5cd7424d5952d13d31e2400bd",
-          "timestamp": "2026-11-30T19:12:10.270Z"
+          "sha256": "3dde087d5c29e4baf6dc4811d06d634db0b629e103d1493b83d3b137e57ecef6",
+          "timestamp": "2026-11-30T19:49:26.382Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -147,8 +147,8 @@
         {
           "id": "TEST-007",
           "status": "PASS",
-          "sha256": "43d9e6ede3558a5f3073c2a829b87685d6cec88462650899aa44896cfae89618",
-          "timestamp": "2026-11-30T19:12:10.273Z"
+          "sha256": "35751a790f83b2c609ff05dd1c874fb77de3e984ba5cebaa6c7fd096ea9681a9",
+          "timestamp": "2026-11-30T19:49:26.384Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -169,8 +169,8 @@
         {
           "id": "TEST-008",
           "status": "PASS",
-          "sha256": "aa945e34eac1b9cbf803d102278fb1fdb45ad530aec097ccd44fe6f14bf58d47",
-          "timestamp": "2026-11-30T19:10:48.851Z"
+          "sha256": "d0a203d9fe71d734d3d91a492ff982d6d71fda6217c7ff2ae7764ae9dfc28502",
+          "timestamp": "2026-11-30T19:47:58.347Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -191,8 +191,8 @@
         {
           "id": "TEST-009",
           "status": "PASS",
-          "sha256": "76baf93cf45350314e572ef33fd6fae1c052c9a7b0dc1e8ef9462c2f35f30f5b",
-          "timestamp": "2026-11-30T19:10:49.024Z"
+          "sha256": "bb41576ae46f4216ed46088916805382942bb4e2ef01ff1a3e191c3547d5bfe8",
+          "timestamp": "2026-11-30T19:47:58.541Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -213,8 +213,8 @@
         {
           "id": "TEST-010",
           "status": "PASS",
-          "sha256": "42865f2e156514f5e7ca1cd861cd0dccfed087cce88d9ae3fc5d612909c45380",
-          "timestamp": "2026-11-30T19:10:49.026Z"
+          "sha256": "2b514b4ca3881db0ddcb1a79f63a9743030d654e018887d89ac2c8baaf5993b7",
+          "timestamp": "2026-11-30T19:47:58.542Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -235,8 +235,8 @@
         {
           "id": "TEST-011",
           "status": "PASS",
-          "sha256": "4103f3ac14d7beaaf7a66262068776817c22e908fb8f371771b657d54403a93c",
-          "timestamp": "2026-11-30T19:10:49.028Z"
+          "sha256": "d600b91d3d9abad3fb91e629b7eed767aa827e30c8ec8b17bf0cf8c0563cac50",
+          "timestamp": "2026-11-30T19:47:58.544Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -257,8 +257,8 @@
         {
           "id": "TEST-012",
           "status": "PASS",
-          "sha256": "3d8dbfac73938a5dd1fa586a8f5bcdfe80819b1c93489bbec20a6f8d72aee49e",
-          "timestamp": "2026-11-30T19:11:58.469Z"
+          "sha256": "d39a21f15e0533e9841c41b41750ca6b94da16b2c55a6b5c73b444508d6b86db",
+          "timestamp": "2026-11-30T19:49:16.000Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -279,8 +279,8 @@
         {
           "id": "TEST-013",
           "status": "PASS",
-          "sha256": "a37f3695174894ed94d45990f7e8c3d99b3223ec333842fe9005a0c30856bc0c",
-          "timestamp": "2026-11-30T19:11:58.673Z"
+          "sha256": "d6d8d9211c50de17654cd8bb0ca560ce9d47aab9ae33078167595def8a03779e",
+          "timestamp": "2026-11-30T19:49:16.151Z"
         }
       ],
       "hardware_status": "N/A",
@@ -301,8 +301,8 @@
         {
           "id": "TEST-014",
           "status": "PASS",
-          "sha256": "9fde32e9f745f493d58e3b6a3738ee845fcf4bd690ab7c20f1db8f75ed51b8b4",
-          "timestamp": "2026-11-30T19:11:58.675Z"
+          "sha256": "e782b7b137738b34480f16a29d9e9b1a7c2af95420b495f0b1031c6c7c71712c",
+          "timestamp": "2026-11-30T19:49:16.152Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -323,14 +323,14 @@
         {
           "id": "TEST-015",
           "status": "NOT TESTED",
-          "sha256": "75d163f8762cda3f7341f40be207c6f3055de21e6db1f1744be66ffa906d174e",
-          "timestamp": "2026-11-30T19:11:08.871Z"
+          "sha256": "064d998433025a7d3f13d1461079d9ac5e135197bcb5a20f88556114b3c892b5",
+          "timestamp": "2026-11-30T19:48:17.626Z"
         },
         {
           "id": "TEST-015a",
           "status": "PASS",
-          "sha256": "5cc71827e548394bfbf87250d3e07f2ff9b84307f738c29959ad1b3fdbb0f732",
-          "timestamp": "2026-11-30T19:11:08.722Z"
+          "sha256": "5041d1015940334721dc02da143b3f2bd1a24218231663bbf38d487a7fb148a0",
+          "timestamp": "2026-11-30T19:48:17.469Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -353,8 +353,8 @@
         {
           "id": "TEST-017",
           "status": "PASS",
-          "sha256": "ba0828753919a52c94635f369c5766ad62170b27f3bd787eef97d71d7e30646c",
-          "timestamp": "2026-11-30T19:11:08.868Z"
+          "sha256": "4e09900bce7aeb87c6f746e9913039817c52e2d44e7de8e0f59f5a7a5f741e0b",
+          "timestamp": "2026-11-30T19:48:17.623Z"
         }
       ],
       "hardware_status": "NOT TESTED",
@@ -375,14 +375,14 @@
         {
           "id": "TEST-018",
           "status": "NOT TESTED",
-          "sha256": "ed5937d1f366aabd6957187be28477abb081b71421efedfe901b35ffdf89714c",
-          "timestamp": "2026-11-30T19:11:08.873Z"
+          "sha256": "c1911956b1a39e0c0404f83e7ce359231b906feefe10caf06c77beb4b76d4c1a",
+          "timestamp": "2026-11-30T19:48:17.627Z"
         },
         {
           "id": "TEST-018a",
           "status": "PASS",
-          "sha256": "a44c6951f7d77c1d88a285e2aeac532a1ed8b6cf14aac0b1645a86885e2062ac",
-          "timestamp": "2026-11-30T19:11:08.870Z"
+          "sha256": "a44f402aac3de0be5873b950b0edff59d39a4fe4697f3dd2bd78bcc2beb68ff4",
+          "timestamp": "2026-11-30T19:48:17.625Z"
         }
       ],
       "hardware_status": "NOT TESTED",

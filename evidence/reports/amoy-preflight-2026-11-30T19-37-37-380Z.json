@@ -1,0 +1,75 @@
+{
+  "verdict": "NO-GO",
+  "transactions_sent": 0,
+  "expected_chain_id": 80002,
+  "providers": {
+    "primary": "polygon-amoy-bor-rpc.publicnode.com",
+    "secondary": "polygon-amoy.drpc.org"
+  },
+  "checks": [
+    {
+      "id": "C01",
+      "title": "two independent endpoints",
+      "status": "PASS",
+      "detail": "polygon-amoy-bor-rpc.publicnode.com vs polygon-amoy.drpc.org"
+    },
+    {
+      "id": "C02",
+      "title": "primary reachable and reports the expected chain id",
+      "status": "PASS",
+      "detail": "polygon-amoy-bor-rpc.publicnode.com: chain 80002"
+    },
+    {
+      "id": "C03",
+      "title": "secondary reachable and reports the expected chain id",
+      "status": "PASS",
+      "detail": "polygon-amoy.drpc.org: chain 80002"
+    },
+    {
+      "id": "C04",
+      "title": "block numbers close",
+      "status": "PASS",
+      "detail": "54244675 vs 54244675 (delta 0 <= 20)"
+    },
+    {
+      "id": "C05",
+      "title": "same chain history (block hash agreement at tip-depth)",
+      "status": "PASS",
+      "detail": "block 54244663 hash 0xacd6952cf661… identical"
+    },
+    {
+      "id": "C06",
+      "title": "tips not stale (block timestamps vs local clock)",
+      "status": "FAIL",
+      "detail": "server response 408 Request Timeout (request={  }, response={  }, error=null, info={ \"requestUrl\": \"https://polygon-amoy.drpc.org/[redacted]\", \"responseBody\": \"{\\\"id\\\":6,\\\"jsonrpc\\\":\\\"2.0\\\",\\\"error\\\":{\\\"message\\\":\\\"Request timeout on the free plan, please upgrade to paid plan\\\",\\\"code\\\":30}}\", \"responseStatus\""
+    },
+    {
+      "id": "C07",
+      "title": "EVM compatibility: MCOPY (Cancun) executes on both",
+      "status": "PASS",
+      "detail": "MCOPY ok on polygon-amoy-bor-rpc.publicnode.com, polygon-amoy.drpc.org"
+    },
+    {
+      "id": "C08",
+      "title": "Safe v1.4.1 contracts: code hash identical on both providers, in the fixture and in safe-deployments",
+      "status": "PASS",
+      "detail": "8 contracts identical on both providers and equal to the published hashes"
+    },
+    {
+      "id": "C09",
+      "title": "fee market sane on both (EIP-1559 baseFee, gas price within bounds)",
+      "status": "FAIL",
+      "detail": "server response 408 Request Timeout (request={  }, response={  }, error=null, info={ \"requestUrl\": \"https://polygon-amoy.drpc.org/[redacted]\", \"responseBody\": \"{\\\"id\\\":17,\\\"jsonrpc\\\":\\\"2.0\\\",\\\"error\\\":{\\\"message\\\":\\\"Request timeout on the free plan, please upgrade to paid plan\\\",\\\"code\\\":30}}\", \"responseStatus"
+    }
+  ],
+  "methods_used": [
+    "eth_blockNumber",
+    "eth_call",
+    "eth_chainId",
+    "eth_gasPrice",
+    "eth_getBlockByNumber",
+    "eth_getCode"
+  ],
+  "generated_at": "2026-11-30T19:37:37.380Z",
+  "note": "Read-only. GO means only that these checks passed at this moment; it is not an authorisation to execute on Amoy."
+}

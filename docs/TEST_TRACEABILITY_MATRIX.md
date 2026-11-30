@@ -1,6 +1,6 @@
 # Matriz de trazabilidad: Documento 11 (TEST-001 a TEST-018)
 
-Generada automáticamente por `scripts/generate-traceability.ts` el 2026-11-30T19:13:15.712Z a partir de los registros reales de `evidence/test-results/`.
+Generada automáticamente por `scripts/generate-traceability.ts` el 2026-11-30T19:51:47.088Z a partir de los registros reales de `evidence/test-results/`.
 
 > **Regla:** el estado sale solo del registro de evidencia. Que exista un archivo de prueba no implica PASS. Los IDs no se han renumerado. Los resultados son de laboratorio (anvil local, wallets de software); **no son validación de hardware**.
 
@@ -8,25 +8,219 @@ Generada automáticamente por `scripts/generate-traceability.ts` el 2026-11-30T1
 |---|---|---|---|---|---|---|---|
 | TEST-001 | — | — | no definido (texto del Documento 11 no proporcionado) | NOT TESTED (sin implementación) | NOT TESTED | No determinable | ninguna |
 | TEST-002 | — | — | no definido (texto del Documento 11 no proporcionado) | NOT TESTED (sin implementación) | NOT TESTED | No determinable | ninguna |
-| TEST-003 | src/safe/labSafe.ts<br>src/safe/localInfra.ts | tests/cus002/a-basic.test.ts<br>tests/safe/safe-3of5.test.ts<br>tests/audit/p4-safe-3of5-validation.test.ts | automatizada, anvil local, wallets de software | PASS | NOT TESTED | Sí (HW-01) | TEST-003.json (sha256 07a7374b9377…, PASS, commit 33c07768+dirty) |
-| TEST-004 | src/eip712/safeTx.ts<br>src/safe/proposal.ts | tests/cus002/a-basic.test.ts<br>tests/eip712/safeTx.test.ts | automatizada, anvil local, wallets de software | PASS | NOT TESTED | Sí (HW-02) | TEST-004.json (sha256 88e2ec2546db…, PASS, commit 33c07768+dirty) |
-| TEST-005 | src/eip712/safeTx.ts | tests/cus002/a-basic.test.ts<br>tests/eip712/safeTx.test.ts | automatizada, anvil local (casos negativos on-chain) | PASS | NOT TESTED | Sí (HW-03) | TEST-005.json (sha256 32e7945cde7c…, PASS, commit 33c07768+dirty) |
-| TEST-006 | src/safe/proposal.ts<br>src/decoder/decode.ts<br>src/security/txPolicy.ts | tests/cus002/a-basic.test.ts<br>tests/safe/safe-flow.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-04) | TEST-006.json (sha256 d750a2f43f23…, PASS, commit 33c07768+dirty) |
-| TEST-007 | src/decoder/decode.ts<br>src/security/txPolicy.ts | tests/cus002/a-basic.test.ts | automatizada, anvil local (negativa) | PASS | NOT TESTED | Sí (HW-05) | TEST-007.json (sha256 43d9e6ede355…, PASS, commit 33c07768+dirty) |
-| TEST-008 | contracts/TestBatch.sol<br>src/decoder/decode.ts | tests/cus002/b-batch-admin.test.ts<br>test/TestBatch.t.sol | automatizada, anvil local + Foundry | PASS | NOT TESTED | Sí (HW-06) | TEST-008.json (sha256 aa945e34eac1…, PASS, commit 33c07768+dirty) |
-| TEST-009 | src/decoder/decode.ts<br>src/safe/labSafe.ts | tests/cus002/b-batch-admin.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-07) | TEST-009.json (sha256 76baf93cf453…, PASS, commit 33c07768+dirty) |
-| TEST-010 | contracts/mocks/DelegateWriter.sol<br>src/decoder/decode.ts<br>src/security/txPolicy.ts | tests/cus002/b-batch-admin.test.ts<br>tests/audit/p3-decoder-hardware-evidence.test.ts | automatizada, anvil local (demostración de riesgo) | PASS | NOT TESTED | Sí (HW-08) | TEST-010.json (sha256 42865f2e1565…, PASS, commit 33c07768+dirty) |
-| TEST-011 | src/decoder/decode.ts<br>src/security/txPolicy.ts<br>contracts/TestToken.sol | tests/cus002/b-batch-admin.test.ts<br>tests/audit/p3-decoder-hardware-evidence.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-09) | TEST-011.json (sha256 4103f3ac14d7…, PASS, commit 33c07768+dirty) |
-| TEST-012 | contracts/mocks/MockModule.sol<br>contracts/mocks/MockGuard.sol<br>src/decoder/decode.ts | tests/cus002/c-modules-manipulation.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-10) | TEST-012.json (sha256 3d8dbfac7393…, PASS, commit 33c07768+dirty) |
-| TEST-013 | src/security/txPolicy.ts<br>src/decoder/decode.ts | tests/cus002/c-modules-manipulation.test.ts<br>tests/audit/p3-decoder-hardware-evidence.test.ts | automatizada, unitaria/política (prototipo de laboratorio) | PASS | N/A | No determinado (sin comprobación HW asignada; confirmar con Documento 11) | TEST-013.json (sha256 a37f36951748…, PASS, commit 33c07768+dirty) |
-| TEST-014 | src/security/consistency.ts<br>src/eip712/safeTx.ts | tests/cus002/c-modules-manipulation.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-11) | TEST-014.json (sha256 9fde32e9f745…, PASS, commit 33c07768+dirty) |
-| TEST-015 | src/security/networkGuard.ts | tests/cus002/d-resilience.test.ts<br>tests/security/rpc-swap.test.ts | parcial: solo subconjunto RPC (015a) automatizado | NOT TESTED | NOT TESTED | Sí (HW-12) | TEST-015.json (sha256 75d163f8762c…, NOT TESTED, commit 33c07768+dirty)<br>TEST-015a.json (sha256 5cc71827e548…, PASS, commit 33c07768+dirty) |
+| TEST-003 | src/safe/labSafe.ts<br>src/safe/localInfra.ts | tests/cus002/a-basic.test.ts<br>tests/safe/safe-3of5.test.ts<br>tests/audit/p4-safe-3of5-validation.test.ts | automatizada, anvil local, wallets de software | PASS | NOT TESTED | Sí (HW-01) | TEST-003.json (sha256 5b7475104243…, PASS, commit e77432a8+dirty) |
+| TEST-004 | src/eip712/safeTx.ts<br>src/safe/proposal.ts | tests/cus002/a-basic.test.ts<br>tests/eip712/safeTx.test.ts | automatizada, anvil local, wallets de software | PASS | NOT TESTED | Sí (HW-02) | TEST-004.json (sha256 d3b15fe66f18…, PASS, commit e77432a8+dirty) |
+| TEST-005 | src/eip712/safeTx.ts | tests/cus002/a-basic.test.ts<br>tests/eip712/safeTx.test.ts | automatizada, anvil local (casos negativos on-chain) | PASS | NOT TESTED | Sí (HW-03) | TEST-005.json (sha256 44b54d7e01ad…, PASS, commit e77432a8+dirty) |
+| TEST-006 | src/safe/proposal.ts<br>src/decoder/decode.ts<br>src/security/txPolicy.ts | tests/cus002/a-basic.test.ts<br>tests/safe/safe-flow.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-04) | TEST-006.json (sha256 3dde087d5c29…, PASS, commit e77432a8+dirty) |
+| TEST-007 | src/decoder/decode.ts<br>src/security/txPolicy.ts | tests/cus002/a-basic.test.ts | automatizada, anvil local (negativa) | PASS | NOT TESTED | Sí (HW-05) | TEST-007.json (sha256 35751a790f83…, PASS, commit e77432a8+dirty) |
+| TEST-008 | contracts/TestBatch.sol<br>src/decoder/decode.ts | tests/cus002/b-batch-admin.test.ts<br>test/TestBatch.t.sol | automatizada, anvil local + Foundry | PASS | NOT TESTED | Sí (HW-06) | TEST-008.json (sha256 d0a203d9fe71…, PASS, commit e77432a8+dirty) |
+| TEST-009 | src/decoder/decode.ts<br>src/safe/labSafe.ts | tests/cus002/b-batch-admin.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-07) | TEST-009.json (sha256 bb41576ae46f…, PASS, commit e77432a8+dirty) |
+| TEST-010 | contracts/mocks/DelegateWriter.sol<br>src/decoder/decode.ts<br>src/security/txPolicy.ts | tests/cus002/b-batch-admin.test.ts<br>tests/audit/p3-decoder-hardware-evidence.test.ts | automatizada, anvil local (demostración de riesgo) | PASS | NOT TESTED | Sí (HW-08) | TEST-010.json (sha256 2b514b4ca388…, PASS, commit e77432a8+dirty) |
+| TEST-011 | src/decoder/decode.ts<br>src/security/txPolicy.ts<br>contracts/TestToken.sol | tests/cus002/b-batch-admin.test.ts<br>tests/audit/p3-decoder-hardware-evidence.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-09) | TEST-011.json (sha256 d600b91d3d9a…, PASS, commit e77432a8+dirty) |
+| TEST-012 | contracts/mocks/MockModule.sol<br>contracts/mocks/MockGuard.sol<br>src/decoder/decode.ts | tests/cus002/c-modules-manipulation.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-10) | TEST-012.json (sha256 d39a21f15e05…, PASS, commit e77432a8+dirty) |
+| TEST-013 | src/security/txPolicy.ts<br>src/decoder/decode.ts | tests/cus002/c-modules-manipulation.test.ts<br>tests/audit/p3-decoder-hardware-evidence.test.ts | automatizada, unitaria/política (prototipo de laboratorio) | PASS | N/A | No determinado (sin comprobación HW asignada; confirmar con Documento 11) | TEST-013.json (sha256 d6d8d9211c50…, PASS, commit e77432a8+dirty) |
+| TEST-014 | src/security/consistency.ts<br>src/eip712/safeTx.ts | tests/cus002/c-modules-manipulation.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-11) | TEST-014.json (sha256 e782b7b13773…, PASS, commit e77432a8+dirty) |
+| TEST-015 | src/security/networkGuard.ts | tests/cus002/d-resilience.test.ts<br>tests/security/rpc-swap.test.ts | parcial: solo subconjunto RPC (015a) automatizado | NOT TESTED | NOT TESTED | Sí (HW-12) | TEST-015.json (sha256 064d99843302…, NOT TESTED, commit e77432a8+dirty)<br>TEST-015a.json (sha256 5041d1015940…, PASS, commit e77432a8+dirty) |
 | TEST-016 | — | — | no definido (texto del Documento 11 no proporcionado) | NOT TESTED (sin implementación) | NOT TESTED | No determinable | ninguna |
-| TEST-017 | src/safe/labSafe.ts | tests/cus002/d-resilience.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-13) | TEST-017.json (sha256 ba0828753919…, PASS, commit 33c07768+dirty) |
-| TEST-018 | src/safe/labSafe.ts | tests/cus002/d-resilience.test.ts | parcial: solo distinción de direcciones/claves (018a); independencia organizativa requiere Seguridad/Custodia | NOT TESTED | NOT TESTED | Sí (HW-14) | TEST-018.json (sha256 ed5937d1f366…, NOT TESTED, commit 33c07768+dirty)<br>TEST-018a.json (sha256 a44c6951f7d7…, PASS, commit 33c07768+dirty) |
+| TEST-017 | src/safe/labSafe.ts | tests/cus002/d-resilience.test.ts | automatizada, anvil local | PASS | NOT TESTED | Sí (HW-13) | TEST-017.json (sha256 4e09900bce7a…, PASS, commit e77432a8+dirty) |
+| TEST-018 | src/safe/labSafe.ts | tests/cus002/d-resilience.test.ts | parcial: solo distinción de direcciones/claves (018a); independencia organizativa requiere Seguridad/Custodia | NOT TESTED | NOT TESTED | Sí (HW-14) | TEST-018.json (sha256 c1911956b1a3…, NOT TESTED, commit e77432a8+dirty)<br>TEST-018a.json (sha256 a44f402aac3d…, PASS, commit e77432a8+dirty) |
 
 ## Lectura
 - **PASS (automatizado)** = las aserciones se ejecutaron y se cumplieron en anvil local con wallets de software. No equivale a TEST completo del Documento 11.
 - **Hardware NOT TESTED** = ningún dispositivo físico conectado (Keystone 3 Pro, Ledger Flex, Trezor Safe 5/7).
 - **TEST-001, TEST-002 y TEST-016**: el texto del Documento 11 no se proporcionó; no hay implementación ni evidencia. No se inventan.
 - **TEST-015 y TEST-018** figuran NOT TESTED porque solo un subconjunto (015a RPC, 018a direcciones) está automatizado.
+
+
+## Anexo: pruebas de endurecimiento y regresión (no son IDs del Documento 11)
+
+Fuente: `evidence/reports/vitest-results.json` (generado 2026-11-30T19:50:17.481Z, commit e77432a8+dirty, Node v24.19.0). Reproducir: `npm run test:report`.
+
+**Totales:** 150 tests en 22 archivos: PASS 150, FAIL 0, NOT TESTED 0.
+
+| Área | Archivo | Tests | PASS | FAIL |
+|---|---|---|---|---|
+| Auditoría: Network Guard | tests/audit/p1-guard.test.ts | 6 | 6 | 0 |
+| Auditoría: firmas / nonces / bytecode | tests/audit/p2-signatures-nonces.test.ts | 9 | 9 | 0 |
+| Auditoría: decoder / hardware / evidencias | tests/audit/p3-decoder-hardware-evidence.test.ts | 10 | 10 | 0 |
+| Auditoría: Safe 3/5 10 pasos | tests/audit/p4-safe-3of5-validation.test.ts | 8 | 8 | 0 |
+| Auditoría: gas / política / higiene | tests/audit/p5-gas-measure.test.ts | 1 | 1 | 0 |
+| Auditoría: gas / política / higiene | tests/audit/p6-phase3-regression.test.ts | 5 | 5 | 0 |
+| Auditoría: gas / política / higiene | tests/audit/p7-source-hygiene.test.ts | 1 | 1 | 0 |
+| CUS-002 (Documento 11) | tests/cus002/a-basic.test.ts | 5 | 5 | 0 |
+| CUS-002 (Documento 11) | tests/cus002/b-batch-admin.test.ts | 7 | 7 | 0 |
+| CUS-002 (Documento 11) | tests/cus002/c-modules-manipulation.test.ts | 3 | 3 | 0 |
+| CUS-002 (Documento 11) | tests/cus002/d-resilience.test.ts | 5 | 5 | 0 |
+| EIP-712 / SafeTx | tests/eip712/safeTx.test.ts | 14 | 14 | 0 |
+| Adaptadores hardware (plomería, no hardware) | tests/hardware/adapters.test.ts | 9 | 9 | 0 |
+| Adaptadores hardware (plomería, no hardware) | tests/hardware/matrix.test.ts | 4 | 4 | 0 |
+| Preflight Amoy | tests/preflight/amoy-preflight.test.ts | 20 | 20 | 0 |
+| Safe 3/5 | tests/safe/safe-3of5.test.ts | 4 | 4 | 0 |
+| Safe 3/5 | tests/safe/safe-flow.test.ts | 3 | 3 | 0 |
+| Gestión de claves / deployer / .env | tests/security/keygen-runtime.test.ts | 5 | 5 | 0 |
+| Gestión de claves / deployer / .env | tests/security/keys.test.ts | 15 | 15 | 0 |
+| Network Guard | tests/security/networkGuard.test.ts | 6 | 6 | 0 |
+| Network Guard | tests/security/rpc-swap.test.ts | 4 | 4 | 0 |
+| Unitarias (evidencias) | tests/unit/evidence-summary.test.ts | 6 | 6 | 0 |
+
+<details><summary>Detalle por test</summary>
+
+| Archivo | Test | Resultado |
+|---|---|---|
+| tests/audit/p1-guard.test.ts | P1 network guard G-A (verified): protocol-kit/viem and ethers sends are blocked once the RPC flips to chain 137; nothing is forwarded | PASS |
+| tests/audit/p1-guard.test.ts | P1 network guard G-B: an UNGUARDED provider must not be accepted by the Safe helpers | PASS |
+| tests/audit/p1-guard.test.ts | P1 network guard G-C: other send-type RPC methods are blocked after a chain flip (4337 / private tx / bundles) | PASS |
+| tests/audit/p1-guard.test.ts | P1 network guard G-D: chain 31337 requires a local RPC URL (a remote host claiming 31337 is rejected) | PASS |
+| tests/audit/p1-guard.test.ts | P1 network guard G-E: RPC URLs with embedded credentials are rejected (they leak into logs/evidence) | PASS |
+| tests/audit/p1-guard.test.ts | P1 network guard G-F (verified): transactions are signed with the CONFIGURED chain id (EIP-155), so a swapped backend cannot make them valid on another chain | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 signatures / digest S-A (verified): local digest equals the Safe's on-chain digest across unusual field combinations | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 signatures / digest S-B (verified): the same owner signature twice never counts twice (off-chain and on-chain) | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 signatures / digest S-C (verified): high-s twin of a valid signature does not let one owner satisfy two quorum slots | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 signatures / digest S-D (verified): contract-signature (v=0), approved-hash (v=1) and eth_sign (v>30) signature types are NOT silently counted by the off-chain validator | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 nonces N-A (verified): executed transaction cannot be replayed | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 nonces N-B (verified): two proposals with the same nonce: executing one invalidates the other | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 nonces N-C (verified): a transaction signed for nonce+1 cannot jump the queue; after nonce n executes it becomes valid | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 nonces N-D (verified): on-chain nonce increments by exactly one per executed transaction | PASS |
+| tests/audit/p2-signatures-nonces.test.ts | P2 bytecode provenance B-A (verified): fixture code hashes equal the hashes published in @safe-global/safe-deployments (independent of the RPC used to fetch) | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 decoder / policy D-A: a CALL to an arbitrary contract exposing a multiSend(bytes) selector must NOT be decoded as a benign MultiSend | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 decoder / policy D-B: a permit() call (an allowance grant) is flagged by default policy | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 decoder / policy D-C: near-unlimited approvals (>= 2^255) are flagged UNLIMITED_ALLOWANCE and high risk | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 decoder / policy D-D (verified): increaseAllowance and other unknown selectors are flagged by policy | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 hardware adapter H-A: a transport error (not an 'unsupported' error) must NOT trigger a silent downgrade to blind hash signing | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 hardware adapter H-B: without allowBlindHash the ORIGINAL error is reported, not a misleading 'blind signing refused' | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 evidence generation E-A: evidence records carry the git commit (and dirty flag) that produced them | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 evidence generation E-B: URLs (which may embed API keys) are redacted before error text is stored in evidence | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 evidence generation E-B2: writeRecord redacts URL path secrets inside any stored field | PASS |
+| tests/audit/p3-decoder-hardware-evidence.test.ts | P3 evidence generation E-C: a CusTest whose registered cases did not all run cannot be recorded as PASS | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | Safe 3/5 (local anvil) 10-step validation 1. Safe infrastructure installed: code hashes equal the published canonical hashes | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | Safe 3/5 (local anvil) 10-step validation 2. five independent owners: distinct addresses and keys, none is the Safe, deployer or token | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | Safe 3/5 (local anvil) 10-step validation 3-5. Safe exists; owners and threshold verified ON-CHAIN through an independent contract binding | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | Safe 3/5 (local anvil) 10-step validation 6-10. propose, sign with 3 owners, verify signatures, execute, verify final state | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | negative cases: each must leave balances and nonce unchanged N1 two signatures do not reach the quorum | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | negative cases: each must leave balances and nonce unchanged N2 a non-owner signature is rejected and does not complete a 2+1 quorum | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | negative cases: each must leave balances and nonce unchanged N3 signatures over modified data (recipient, amount) are rejected | PASS |
+| tests/audit/p4-safe-3of5-validation.test.ts | negative cases: each must leave balances and nonce unchanged N4 an incorrect nonce is rejected (too high and too low) | PASS |
+| tests/audit/p5-gas-measure.test.ts | gas measurement (local anvil) measures the operations of the Amoy plan | PASS |
+| tests/audit/p6-phase3-regression.test.ts | P6 policy additions batch size is bounded (default 25, configurable) | PASS |
+| tests/audit/p6-phase3-regression.test.ts | P6 policy additions zero-amount transfers (address poisoning) are refused unless allowed | PASS |
+| tests/audit/p6-phase3-regression.test.ts | P6 policy additions when approvals are allowed, an approval cap applies (and unlimited stays flagged only when approvals are NOT allowed) | PASS |
+| tests/audit/p6-phase3-regression.test.ts | P6 policy additions an inner DELEGATECALL inside a known MultiSend is still flagged (regression) | PASS |
+| tests/audit/p6-phase3-regression.test.ts | P6 every send point refuses an unguarded provider installSafeInfra, fundLocal, deployLabSafe and connectLabSafe throw NetworkGuardError | PASS |
+| tests/audit/p7-source-hygiene.test.ts | P7 source hygiene no tracked source/doc file contains control characters other than tab, LF and CR | PASS |
+| tests/cus002/a-basic.test.ts | CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-003 connects, owners/threshold/version match, non-Safe rejected | PASS |
+| tests/cus002/a-basic.test.ts | CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-004 3 owners sign SafeTx, ethers recovers owners, Safe executes | PASS |
+| tests/cus002/a-basic.test.ts | CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-005 domain separator and digest equal on-chain; wrong domains rejected | PASS |
+| tests/cus002/a-basic.test.ts | CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-006 transfer needs exactly 3 signatures and moves exact amount | PASS |
+| tests/cus002/a-basic.test.ts | CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-007 tampered recipient/amount cannot execute and is flagged | PASS |
+| tests/cus002/b-batch-admin.test.ts | CUS-002 B: batch, admin, delegatecall, allowances TEST-008 3-recipient MultiSendCallOnly batch: order preserved, executes atomically | PASS |
+| tests/cus002/b-batch-admin.test.ts | CUS-002 B: batch, admin, delegatecall, allowances TEST-008 failing inner op reverts the whole batch (all-or-nothing) | PASS |
+| tests/cus002/b-batch-admin.test.ts | CUS-002 B: batch, admin, delegatecall, allowances TEST-008 tampered batch (reordered / swapped recipient) cannot reuse signatures | PASS |
+| tests/cus002/b-batch-admin.test.ts | CUS-002 B: batch, admin, delegatecall, allowances TEST-008 TestBatch independent mode: Safe tx succeeds although one op failed (visible only in events) | PASS |
+| tests/cus002/b-batch-admin.test.ts | CUS-002 B: batch, admin, delegatecall, allowances TEST-009 owner/threshold admin ops need quorum, are flagged, and change state | PASS |
+| tests/cus002/b-batch-admin.test.ts | CUS-002 B: batch, admin, delegatecall, allowances TEST-010 DELEGATECALL: decoded critical, blocked by policy, but executable by the Safe (slot 0 overwritten) | PASS |
+| tests/cus002/b-batch-admin.test.ts | CUS-002 B: batch, admin, delegatecall, allowances TEST-011 approve via Safe: bounded, spendable by spender only up to allowance, revocable; unlimited flagged | PASS |
+| tests/cus002/c-modules-manipulation.test.ts | CUS-002 C: modules/guards, manipulation, consistency TEST-012 module bypasses quorum; guard blocks owner txs but not modules | PASS |
+| tests/cus002/c-modules-manipulation.test.ts | CUS-002 C: modules/guards, manipulation, consistency TEST-013 policy rejects every manipulated variant, accepts the legit one | PASS |
+| tests/cus002/c-modules-manipulation.test.ts | CUS-002 C: modules/guards, manipulation, consistency TEST-014 proposal vs digest-to-sign divergence is detected | PASS |
+| tests/cus002/d-resilience.test.ts | CUS-002 D: resilience, owner loss, independence TEST-015a dead RPC is rejected by the guard (fail closed) | PASS |
+| tests/cus002/d-resilience.test.ts | CUS-002 D: resilience, owner loss, independence TEST-015a offline signing + execution resumes after outage | PASS |
+| tests/cus002/d-resilience.test.ts | CUS-002 D: resilience, owner loss, independence TEST-017 loss of 1 and 2 owners keeps quorum; replacement by swapOwner | PASS |
+| tests/cus002/d-resilience.test.ts | CUS-002 D: resilience, owner loss, independence TEST-017 loss of 3 owners (2 remain): no quorum, funds unspendable inside Safe | PASS |
+| tests/cus002/d-resilience.test.ts | CUS-002 D: resilience, owner loss, independence TEST-018a 5 distinct EOA owners; all 10 subsets form a valid quorum; no pair does | PASS |
+| tests/eip712/safeTx.test.ts | TEST-004/005 SafeTx EIP-712 positive domain separator and digest equal the Safe's own on-chain values and the SDK hash | PASS |
+| tests/eip712/safeTx.test.ts | TEST-004/005 SafeTx EIP-712 positive signature recovers the owner and the Safe accepts it | PASS |
+| tests/eip712/safeTx.test.ts | TEST-004/005 SafeTx EIP-712 positive typed data carries exactly the expected domain fields and primary type | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N1 wrong chain id is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N2 signature made for a different Safe (same owners) is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N3 wrong verifying contract (token address) is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N4 wrong primary type / type name is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N4b changed field order/type in the struct is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N5 data modified after signing (recipient / amount) is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N6 incorrect nonce is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N7 non-owner signature over the correct digest is rejected | PASS |
+| tests/eip712/safeTx.test.ts | TEST-005/013 EIP-712 negative cases N8 tampered signature bytes are rejected | PASS |
+| tests/eip712/safeTx.test.ts | ERC-20 Permit is a DIFFERENT EIP-712 signature from SafeTx permit domain/type differ from SafeTx and the permit works on the token only | PASS |
+| tests/eip712/safeTx.test.ts | ERC-20 Permit is a DIFFERENT EIP-712 signature from SafeTx a SafeTx signature is not valid as a permit | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) software lab signer is explicitly NOT hardware | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) without a client, every adapter fails closed and simulates nothing | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) ledger: strips m/, adds EIP712Domain, verifies recovered signer | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) ledger: hash-only fallback is refused unless explicitly allowed, and is flagged when used | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) ledger: user rejection is not retried as blind-hash | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) a signature from the wrong key is rejected even if the vendor client 'succeeds' | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) trezor: maps result envelope; failures and rejections surface; signer verified | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) keystone: request/response ids must match; signature verified | PASS |
+| tests/hardware/adapters.test.ts | hardware adapters (plumbing, fake vendor clients) expectedAddress is REQUIRED: no adapter trusts the address reported by the device itself | PASS |
+| tests/hardware/matrix.test.ts | hardware matrix covers 4 devices x all checks and every entry is NOT TESTED with no hardware validation | PASS |
+| tests/hardware/matrix.test.ts | hardware matrix refuses PASS/FAIL without complete device evidence | PASS |
+| tests/hardware/matrix.test.ts | hardware matrix refuses evidence that describes a software/mock signer | PASS |
+| tests/hardware/matrix.test.ts | hardware matrix accepts operator-supplied evidence (shape check only; no device is claimed by this test) | PASS |
+| tests/safe/safe-3of5.test.ts | TEST-003 Safe 3/5 setup installed infra matches canonical Amoy bytecode hashes | PASS |
+| tests/safe/safe-3of5.test.ts | TEST-003 Safe 3/5 setup deployed Safe address equals predicted address and has code | PASS |
+| tests/safe/safe-3of5.test.ts | TEST-003 Safe 3/5 setup has exactly 5 distinct owners and threshold 3 | PASS |
+| tests/safe/safe-3of5.test.ts | TEST-003 Safe 3/5 setup owners are independent (no shared address, deployer is not an owner) | PASS |
+| tests/safe/safe-flow.test.ts | Safe 3/5 proposal -> signatures -> validation -> execution 2 of 5 signatures are rejected both off-chain and on-chain, and execution reverts | PASS |
+| tests/safe/safe-flow.test.ts | Safe 3/5 proposal -> signatures -> validation -> execution 3 of 5 valid signatures validate off-chain and on-chain and execute the ERC-20 transfer | PASS |
+| tests/safe/safe-flow.test.ts | Safe 3/5 proposal -> signatures -> validation -> execution a signature from a non-owner is detected and does not count toward the threshold | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: GO path GO with two healthy providers; sends nothing; only read-only methods used; chain head unchanged | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: GO path deployer funding check (C10): passes when funded and consistent, fails when unfunded | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) same endpoint twice is not independent | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) two endpoints of the same operator domain are not independent (remote naming rule) | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) secondary on another chain id (31337) is rejected | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) unreachable secondary | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) a provider that accepts the connection but never answers times out instead of hanging | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) providers with different histories (block hash mismatch at the same height) | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) providers whose block numbers diverge beyond the tolerance | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) an EVM without MCOPY (shanghai) is rejected | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) a Safe contract with different (or missing) code on one provider | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) a lying provider that reports Polygon Mainnet (0x89) is rejected by the guard | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) production-looking URLs and URLs with embedded credentials are refused before any request | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: every discrepancy is NO-GO (fail-safe) stale tip (provider far behind the local clock) and excessive gas price are rejected | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: no-send guarantee the read-only allow-list contains no sending, signing or state-changing method | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: no-send guarantee the probe init code uses MCOPY (0x5e) and cannot write state or call out | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: transient provider errors recovers from a few transient 408s (bounded retry) and still reaches GO | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: transient provider errors also recovers from HTTP 429 and 503 whose message does not contain the word 'timeout' | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: transient provider errors a non-transient provider error (HTTP 400 invalid request) is NOT retried | PASS |
+| tests/preflight/amoy-preflight.test.ts | amoy preflight: transient provider errors a persistent failure is still NO-GO after the retries are exhausted | PASS |
+| tests/security/keygen-runtime.test.ts | keygen CLI refuses weak passphrases, raw-key environments, local chain, and non-ignored directories; creates nothing | PASS |
+| tests/security/keygen-runtime.test.ts | keygen CLI generates 1 deployer + 5 owners at default strength, prints addresses only, never a key or the passphrase | PASS |
+| tests/security/keygen-runtime.test.ts | labRuntime on chain 80002 (local anvil reporting 80002) fails closed: no acknowledgement, wrong acknowledgement, raw-key env, non-ignored dir, wrong passphrase | PASS |
+| tests/security/keygen-runtime.test.ts | labRuntime on chain 80002 (local anvil reporting 80002) refuses a mainnet configuration before touching any key | PASS |
+| tests/security/keygen-runtime.test.ts | labRuntime on chain 80002 (local anvil reporting 80002) succeeds only with the right passphrase AND acknowledged address; returns the keystore keys on a verified chain 80002 | PASS |
+| tests/security/keys.test.ts | K1 insecure keys are rejected hardcoded public-address list equals the derivation of the well-known dev accounts | PASS |
+| tests/security/keys.test.ts | K1 insecure keys are rejected all ten well-known Anvil/Hardhat private keys are refused | PASS |
+| tests/security/keys.test.ts | K1 insecure keys are rejected zero, tiny, repeated-byte and low-entropy placeholder keys are refused; a random key passes | PASS |
+| tests/security/keys.test.ts | K2 passphrase policy rejects missing, short, placeholder, low-variety and key-like passphrases | PASS |
+| tests/security/keys.test.ts | K3 environment is fail-closed on raw keys and production variables aborts when raw key material or production-looking variables exist | PASS |
+| tests/security/keys.test.ts | K3 environment is fail-closed on raw keys and production variables passes on a clean environment, ignoring empty values | PASS |
+| tests/security/keys.test.ts | K4 .env files may not hold secrets refuses a .env with a passphrase or raw key and leaves the environment untouched | PASS |
+| tests/security/keys.test.ts | K4 .env files may not hold secrets loads harmless variables; existing environment values win | PASS |
+| tests/security/keys.test.ts | K5 encrypted keystore creates 1 deployer + 5 owners, encrypted at rest, addresses only in the manifest, never overwrites | PASS |
+| tests/security/keys.test.ts | K5 encrypted keystore refuses weak KDF unless explicitly allowed; refuses a wrong passphrase without leaking anything | PASS |
+| tests/security/keys.test.ts | K5 encrypted keystore rejects imported keys (no lab marker), wrong network, swapped roles and tampered manifest | PASS |
+| tests/security/keys.test.ts | K5 encrypted keystore DEFAULT strength: ethers' default scrypt N equals MIN_SCRYPT_N and a default-strength key loads without the weak-KDF flag | PASS |
+| tests/security/keys.test.ts | K6 deployer acknowledgement requires the operator to state the funded deployer address | PASS |
+| tests/security/keys.test.ts | K7 secrets never reach logs or evidence registered passphrases and keys are redacted case-insensitively, URLs keep only the host | PASS |
+| tests/security/keys.test.ts | K7 secrets never reach logs or evidence the evidence writer refuses a record containing a registered secret | PASS |
+| tests/security/networkGuard.test.ts | network guard allows 31337 and 80002 | PASS |
+| tests/security/networkGuard.test.ts | network guard blocks Polygon Mainnet 137 in every representation | PASS |
+| tests/security/networkGuard.test.ts | network guard blocks Ethereum mainnet and unknown chains (fail-closed) | PASS |
+| tests/security/networkGuard.test.ts | network guard rejects production-looking RPC URLs | PASS |
+| tests/security/networkGuard.test.ts | network guard accepts local and Amoy RPC URLs; rejects remote http | PASS |
+| tests/security/networkGuard.test.ts | network guard loadLabConfig refuses mainnet config and missing config | PASS |
+| tests/security/rpc-swap.test.ts | network guard against a swapped / lying RPC rejects at connect when the RPC reports Polygon Mainnet (0x89) although config says local | PASS |
+| tests/security/rpc-swap.test.ts | network guard against a swapped / lying RPC rejects at connect when the RPC reports an unknown chain | PASS |
+| tests/security/rpc-swap.test.ts | network guard against a swapped / lying RPC blocks a raw transaction if the RPC switches to chain 137 AFTER connecting; the tx never reaches the node | PASS |
+| tests/security/rpc-swap.test.ts | network guard against a swapped / lying RPC config refuses mainnet chain id and production-looking endpoints before any network call | PASS |
+| tests/unit/evidence-summary.test.ts | evidence summary missing records count as NOT TESTED, never silently PASS | PASS |
+| tests/unit/evidence-summary.test.ts | evidence summary a FAIL in any sub-record makes the test FAIL; automated PASS never makes it complete without hardware | PASS |
+| tests/unit/evidence-summary.test.ts | evidence summary hardware status comes only from the matrix (PARTIAL when some devices/checks pass) | PASS |
+| tests/unit/evidence-summary.test.ts | evidence summary refuses to write reports when a record contains sensitive-looking data | PASS |
+| tests/unit/evidence-summary.test.ts | evidence summary scanner: flags keys/PEM/credentials, allows hashes and booleans | PASS |
+| tests/unit/evidence-summary.test.ts | evidence summary summary json is parseable and carries the scope statement | PASS |
+
+</details>
+
+## Preflight real de Polygon Amoy (solo lectura, sin transacciones)
+
+- `amoy-preflight-2026-11-30T19-37-37-380Z.json`: **NO-GO** (7/9 checks PASS; fallidos: C06, C09; transacciones enviadas: 0; proveedores: polygon-amoy-bor-rpc.publicnode.com + polygon-amoy.drpc.org).
+- `amoy-preflight-2026-11-30T19-38-58-236Z.json`: **GO** (9/9 checks PASS; fallidos: ninguno; transacciones enviadas: 0; proveedores: polygon-amoy-bor-rpc.publicnode.com + polygon-amoy.drpc.org).

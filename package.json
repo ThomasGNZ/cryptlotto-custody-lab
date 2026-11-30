@@ -4,7 +4,9 @@
   "private": true,
   "description": "Isolated testnet-only lab for validating CryptLotto CUS-002 custody architecture (Safe 3/5, EIP-712). NOT production.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "env:check": "tsx scripts/environment-check.ts",
     "typecheck": "tsc --noEmit",
@@ -12,7 +14,10 @@
     "test:sol": "forge test",
     "evidence:report": "tsx scripts/generate-report.ts",
     "hardware:matrix": "tsx scripts/generate-hardware-matrix.ts",
-    "test:security": "vitest run tests/security tests/unit"
+    "test:security": "vitest run tests/security tests/unit",
+    "test:report": "vitest run --reporter=json --outputFile=.vitest-raw.json && tsx scripts/summarize-vitest.ts",
+    "keygen": "tsx scripts/keygen.ts",
+    "preflight:amoy": "tsx scripts/amoy-preflight.ts"
   },
   "dependencies": {
     "@safe-global/protocol-kit": "8.0.12",
