@@ -1,6 +1,7 @@
 import { Interface, getAddress } from "ethers";
 import { decodeMultiSendData } from "@safe-global/protocol-kit";
 import type { SafeTransaction } from "@safe-global/types-kit";
+import { loadSafeFixture } from "../safe/localInfra.js";
 
 const IFACE = new Interface([
   "function transfer(address to, uint256 amount)",
@@ -49,7 +50,8 @@ export interface DecodedCall {
   inner?: DecodedCall[];
 }
 
-const MAX_UINT = (1n << 256n) - 1n;
+/** Approvals at or above this are treated as unlimited: no real token supply approaches 2^128 base units. */
+const NEAR_UNLIMITED = 1n << 128n;
 
 /** Decodes one call. `selfAddress` = the Safe itself (admin functions are self-calls). */
 export function decodeCall(
@@ -90,23 +92,30 @@ export function decodeCall(
   if (name === "transfer") {
     out = { ...base, kind: "erc20.transfer", args: { to: getAddress(a[0]), amount: a[1].toString() }, risk: "medium" };
   } else if (name === "approve") {
-    const unlimited = a[1] === MAX_UINT;
+    const unlimited = a[1] >= NEAR_UNLIMITED;
     if (unlimited) base.flags.push("UNLIMITED_ALLOWANCE");
     out = { ...base, kind: "erc20.approve", args: { spender: getAddress(a[0]), amount: a[1].toString() }, risk: unlimited ? "high" : "medium" };
   } else if (name === "transferFrom") {
     out = { ...base, kind: "erc20.transferFrom", args: { from: getAddress(a[0]), to: getAddress(a[1]), amount: a[2].toString() }, risk: "medium" };
   } else if (name === "permit") {
-    out = { ...base, kind: "erc20.permit", args: { owner: getAddress(a[0]), spender: getAddress(a[1]), value: a[2].toString() }, risk: "medium" };
+    const huge = a[2] >= NEAR_UNLIMITED;
+    base.flags.push("ALLOWANCE_GRANT_VIA_PERMIT");
+    if (huge) base.flags.push("UNLIMITED_ALLOWANCE");
+    out = { ...base, kind: "erc20.permit", args: { owner: getAddress(a[0]), spender: getAddress(a[1]), value: a[2].toString() }, risk: huge ? "high" : "medium" };
   } else if (adminKinds[name]) {
     const [kind, risk] = adminKinds[name];
     if (!selfCall) base.flags.push("ADMIN_SELECTOR_NOT_SELF_CALL");
     const args: Record<string, string> = {};
     parsed.fragment.inputs.forEach((inp, i) => (args[inp.name] = String(a[i])));
     out = { ...base, kind, args, risk: selfCall ? risk : "critical" };
+  } else if (name === "multiSend" && !isKnownMultiSend(call.to)) {
+    // Same selector at an arbitrary address: NOT a real MultiSend, its inner calls must not be trusted/decoded as benign.
+    base.flags.push("MULTISEND_SELECTOR_AT_UNKNOWN_TARGET");
+    out = { ...base, kind: "unknown", args: { selector: call.data.slice(0, 10) }, risk: "critical" };
   } else if (name === "multiSend") {
     const inner = decodeMultiSendData(call.data).map((m) => decodeCall({ to: m.to, value: m.value, data: m.data, operation: m.operation }, selfAddress));
     const worst = inner.reduce<Risk>((w, c) => rank(c.risk) > rank(w) ? c.risk : w, "low");
-    out = { ...base, kind: "multisend", args: { count: String(inner.length) }, inner, risk: operation === 1 && !isKnownMultiSend(call.to) ? "critical" : worst };
+    out = { ...base, kind: "multisend", args: { count: String(inner.length) }, inner, risk: worst };
   } else {
     out = { ...base, kind: "unknown", args: {}, risk: "high" };
   }
@@ -114,7 +123,10 @@ export function decodeCall(
   return out;
 }
 
-const KNOWN_MULTISEND = new Set<string>();
+/** Canonical Safe v1.4.1 MultiSend / MultiSendCallOnly (same address on every chain where Safe is canonical). */
+const KNOWN_MULTISEND = new Set<string>(
+  Object.entries(loadSafeFixture().contracts).filter(([k]) => k === "multiSend" || k === "multiSendCallOnly").map(([, c]) => getAddress(c.address)),
+);
 /** Register the (canonical) MultiSend/MultiSendCallOnly addresses for this chain. */
 export function registerKnownMultiSend(...addresses: string[]) {
   addresses.forEach((x) => KNOWN_MULTISEND.add(getAddress(x)));

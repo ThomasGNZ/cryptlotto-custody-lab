@@ -70,11 +70,10 @@ export class LedgerAdapter implements HardwareSigner {
       });
     } catch (e) {
       if (isUserRejection(e)) throw new UserRejectedError(this.kind);
-      // Only fall back to blind hashes when explicitly allowed; a rejection is never retried as hash-only.
-      if (!opts.allowBlindHash) {
-        if (e instanceof HardwareUnavailableError) throw e;
-        throw new BlindSigningRefusedError(this.kind);
-      }
+      // Hash-only is a downgrade: only for an explicit "full EIP-712 unsupported" answer, never for transport/lock/timeout
+      // errors (those are rethrown unchanged), and only when explicitly allowed.
+      if (!isUnsupported(e)) throw e;
+      if (!opts.allowBlindHash) throw new BlindSigningRefusedError(this.kind);
       const h = hashesOf(p);
       res = await this.c().signEIP712HashedMessage(path, h.domainSeparator.slice(2), h.messageHash.slice(2));
       viaBlindHash = true;
@@ -200,6 +199,11 @@ export class KeystoneAdapter implements HardwareSigner {
 
 function cryptoRandomId(): string {
   return globalThis.crypto.randomUUID();
+}
+/** Ledger status words / messages meaning "this instruction or typed-data mode is not supported by the app/device". */
+function isUnsupported(e: unknown): boolean {
+  const m = e as { statusCode?: number; message?: string };
+  return [0x6d00, 0x6e00, 0x6e01, 0x6a80, 0x6b00].includes(m?.statusCode ?? -1) || /not supported|unsupported|not compatible|INS_NOT_SUPPORTED|CLA_NOT_SUPPORTED/i.test(m?.message ?? "");
 }
 function isUserRejection(e: unknown): boolean {
   const m = e as { statusCode?: number; name?: string; message?: string };

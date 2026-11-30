@@ -23,11 +23,15 @@ const SUSPICIOUS_RPC_PATTERNS: RegExp[] = [
   /\/polygon\/?$/i,
 ];
 
-const SEND_METHODS = new Set([
-  "eth_sendTransaction",
-  "eth_sendRawTransaction",
-  "eth_signTransaction",
-]);
+/**
+ * Any RPC method that can submit or sign something is "send-type" and triggers a live chain-id re-check first.
+ * Pattern based (not a fixed list) so eth_sendUserOperation, eth_sendPrivateTransaction, eth_sendBundle,
+ * eth_sendRawTransactionConditional, eth_sign*, personal_*, wallet_* and similar are covered too.
+ */
+const SEND_METHOD_PATTERN = /^(eth_send\w*|eth_sign\w*|eth_submit\w*|personal_\w+|wallet_\w+|mev_\w+|\w*[Ss]end(Bundle|Private|UserOperation)\w*)$/;
+export const isSendTypeMethod = (m: string) => SEND_METHOD_PATTERN.test(m);
+
+const LOCAL_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
 
 export function assertChainIdAllowed(chainId: bigint | number | string): bigint {
   let id: bigint;
@@ -57,7 +61,10 @@ export function assertRpcUrlLooksSafe(rpcUrl: string): void {
   if (u.protocol !== "http:" && u.protocol !== "https:") {
     throw new NetworkGuardError(`RPC URL protocol ${u.protocol} not allowed.`);
   }
-  const isLocal = ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname);
+  if (u.username || u.password) {
+    throw new NetworkGuardError(`RPC URL must not embed credentials (they leak into logs and evidence); use a header/env mechanism.`);
+  }
+  const isLocal = LOCAL_HOSTS.includes(u.hostname);
   if (!isLocal && u.protocol !== "https:") {
     throw new NetworkGuardError(`Remote RPC must use https.`);
   }
@@ -83,6 +90,9 @@ export function loadLabConfig(env: Record<string, string | undefined> = process.
   }
   const chainId = assertChainIdAllowed(rawId);
   assertRpcUrlLooksSafe(rpcUrl);
+  if (chainId === 31337n && !LOCAL_HOSTS.includes(new URL(rpcUrl).hostname)) {
+    throw new NetworkGuardError("Chain 31337 is the local development chain: the RPC must be on 127.0.0.1/localhost/[::1].");
+  }
   return { chainId, rpcUrl, networkName: chainId === 80002n ? "Polygon Amoy" : "Local (31337)" };
 }
 
@@ -91,7 +101,7 @@ export function loadLabConfig(env: Record<string, string | undefined> = process.
  * Subclass re-checks chain id before every send-type RPC call, so a swapped RPC
  * backend cannot silently redirect a transaction to mainnet.
  */
-class GuardedProvider extends JsonRpcProvider {
+export class GuardedProvider extends JsonRpcProvider {
   private checked: bigint | null = null;
   constructor(url: string, private readonly expected: bigint) {
     // Local anvil: no result caching (automine changes state between calls)
@@ -102,7 +112,7 @@ class GuardedProvider extends JsonRpcProvider {
     return super.getTransactionCount(address, this.expected === 31337n && blockTag === "pending" ? "latest" : blockTag);
   }
   override async send(method: string, params: Array<unknown> | Record<string, unknown>) {
-    if (SEND_METHODS.has(method) || this.checked === null) {
+    if (isSendTypeMethod(method) || this.checked === null) {
       const remote = BigInt(await super.send("eth_chainId", []));
       assertChainIdAllowed(remote);
       if (remote !== this.expected) {
@@ -111,6 +121,13 @@ class GuardedProvider extends JsonRpcProvider {
       this.checked = remote;
     }
     return super.send(method, params);
+  }
+}
+
+/** Every helper that can send a transaction requires a GuardedProvider; a plain provider is refused. */
+export function assertGuarded(provider: unknown): asserts provider is GuardedProvider {
+  if (!(provider instanceof GuardedProvider)) {
+    throw new NetworkGuardError("provider is not a GuardedProvider (use createGuardedProvider); refusing to send.");
   }
 }
 

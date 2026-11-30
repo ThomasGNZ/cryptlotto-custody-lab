@@ -14,3 +14,18 @@ export function containsSecret(text: string): boolean {
 export function assertNoSecrets(text: string, where: string): void {
   if (containsSecret(text)) throw new Error(`[SECRETS] refusing to write ${where}: contains a registered lab secret`);
 }
+
+/**
+ * RPC URLs often carry API keys in the path or query (https://host/v2/<KEY>). Reduce every URL to scheme+host
+ * before text is stored in evidence or logs.
+ */
+export function redactUrls(text: string): string {
+  return text.replace(/\bhttps?:\/\/[^\s"'<>)\]]+/gi, (m) => {
+    try {
+      const u = new URL(m);
+      return `${u.protocol}//${u.host}/[redacted]`;
+    } catch {
+      return "[redacted-url]";
+    }
+  });
+}

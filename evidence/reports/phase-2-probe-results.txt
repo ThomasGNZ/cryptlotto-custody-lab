@@ -1,0 +1,19 @@
+# Phase 2 audit probes: run BEFORE any source fix (2026-11-30T19:00:58Z), commit 33c077682be88effba7bae5d80e4a2e2e92104da
+# command: npx vitest run tests/audit
+     × S-C (verified): high-s twin of a valid signature does not let one owner satisfy two quorum slots
+     × D-A: a CALL to an arbitrary contract exposing a multiSend(bytes) selector must NOT be decoded as a benign MultiSend
+     × D-B: a permit() call (an allowance grant) is flagged by default policy
+     × D-C: near-unlimited approvals (>= 2^255) are flagged UNLIMITED_ALLOWANCE and high risk
+     × H-A: a transport error (not an 'unsupported' error) must NOT trigger a silent downgrade to blind hash signing
+     × H-B: without allowBlindHash the ORIGINAL error is reported, not a misleading 'blind signing refused'
+     × E-A: evidence records carry the git commit (and dirty flag) that produced them
+     × E-B: URLs (which may embed API keys) are redacted before error text is stored in evidence
+     × E-C: a CusTest whose registered cases did not all run cannot be recorded as PASS
+     × G-B: an UNGUARDED provider must not be accepted by the Safe helpers
+     × G-C: other send-type RPC methods are blocked after a chain flip (4337 / private tx / bundles)
+     × G-D: chain 31337 requires a local RPC URL (a remote host claiming 31337 is rejected)
+     × G-E: RPC URLs with embedded credentials are rejected (they leak into logs/evidence)
+ Test Files  3 failed (3)
+      Tests  13 failed | 11 passed (24)
+TEST-008 status= PASS | cases recorded= 1 | actual= 1 case(s) passed
+POST-FIX partial run: TEST-008 status= NOT TESTED | executed 1 of 4 | incomplete run: 1 of 4 registered case(s) executed; not recorded as PASS

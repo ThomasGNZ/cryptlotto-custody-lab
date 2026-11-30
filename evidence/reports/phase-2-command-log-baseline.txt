@@ -1,0 +1,59 @@
+$ forge build
+80 │             emit OpExecuted(h, i, ops[i].id, ops[i].to, ops[i].amount, ok);
+   │             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   │
+   ╰ help: https://getfoundry.sh/forge/linting/reentrancy-events
+[exit 0]
+
+$ forge test
+[PASS] test_reverts_on_ethereum_mainnet_and_unknown() (gas: 1876671)
+[PASS] test_reverts_on_polygon_mainnet() (gas: 1853808)
+[PASS] test_runs_on_local_and_amoy() (gas: 4503119)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 19.54ms (20.19ms CPU time)
+
+Ran 3 test suites in 29.54ms (55.04ms CPU time): 17 tests passed, 0 failed, 0 skipped (17 total tests)
+[exit 0]
+
+$ npm run typecheck
+
+> cryptlotto-custody-lab@0.1.0 typecheck
+> tsc --noEmit
+[exit 0]
+
+$ npm test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/thoma/Documents/CryptoAD/cryptlotto-custody-lab
+
+
+ Test Files  12 passed (12)
+      Tests  69 passed (69)
+   Start at  13:56:42
+   Duration  85.03s (tests 64%, import 35%)
+[exit 0]
+
+$ npm run test:security
+ RUN  v5.1.2 C:/Users/thoma/Documents/CryptoAD/cryptlotto-custody-lab
+
+
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+   Start at  13:58:09
+   Duration  2.98s (import 72%, tests 23%, transform 3%, worker 2%)
+
+    Isolate  3 workers spawned · ~249ms startup each (spawn + environment, per file)
+             at least ~498ms faster with isolate: false — reuses workers across files instead of one per file
+[exit 0]
+
+$ npm run evidence:report
+TEST-014  auto=PASS       hw=NOT TESTED complete=false
+TEST-015  auto=NOT TESTED hw=NOT TESTED complete=false
+TEST-017  auto=PASS       hw=NOT TESTED complete=false
+TEST-018  auto=NOT TESTED hw=NOT TESTED complete=false
+[exit 0]
+
+$ npx tsx scripts/audit.ts
+{ CRITICAL: 0, WARNING: 0, INFO: 15 } no critical static findings
+[exit 0]
+

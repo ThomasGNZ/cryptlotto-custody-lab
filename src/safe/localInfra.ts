@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { JsonRpcProvider } from "ethers";
-import { assertChainIdAllowed } from "../security/networkGuard.js";
+import { assertChainIdAllowed, assertGuarded } from "../security/networkGuard.js";
 
 export interface SafeFixture {
   safeVersion: string;
@@ -18,6 +18,7 @@ export function loadSafeFixture(): SafeFixture {
  * addresses on an anvil chain (31337) using anvil_setCode. Refuses any other chain.
  */
 export async function installSafeInfra(provider: JsonRpcProvider): Promise<SafeFixture> {
+  assertGuarded(provider);
   const chainId = BigInt(await provider.send("eth_chainId", []));
   assertChainIdAllowed(chainId);
   if (chainId !== 31337n) throw new Error("installSafeInfra only runs on local chain 31337 (anvil_setCode).");

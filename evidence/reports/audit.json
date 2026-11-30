@@ -1,7 +1,7 @@
 {
   "project": "CryptLotto Custody Lab",
   "kind": "internal-audit",
-  "generated_at": "2026-11-30T18:34:49.651Z",
+  "generated_at": "2026-11-30T19:15:10.374Z",
   "limitations": [
     "Static, heuristic checks; not an external security audit",
     "Git history not scanned (no commits yet)",
@@ -17,7 +17,7 @@
     {
       "check": "secrets",
       "severity": "INFO",
-      "detail": "git history: no commits yet; nothing in history"
+      "detail": "git history: has commits (history not scanned by this script)"
     },
     {
       "check": "mainnet-refs",

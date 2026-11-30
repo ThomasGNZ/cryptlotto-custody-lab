@@ -1,0 +1,114 @@
+{
+  "project": "CryptLotto Custody Lab",
+  "kind": "phase-2-internal-audit",
+  "date": "2026-11-30",
+  "base_commit": "33c077682be88effba7bae5d80e4a2e2e92104da",
+  "working_tree": "base commit + uncommitted fixes (staged)",
+  "statements": {
+    "external_audit": false,
+    "note": "Internal independent review by the lab author plus executed tests. No external audit exists or is claimed.",
+    "production_touched": false,
+    "amoy_executed": false,
+    "hardware_validated": false
+  },
+  "classification_legend": {
+    "verified_by_execution": "demonstrated by running code/tests in this environment",
+    "static_review": "read and reasoned about, no specific execution",
+    "inferred": "deduced, not demonstrated",
+    "not_tested": "no test performed",
+    "blocked": "cannot proceed until a prerequisite is met",
+    "requires_hardware": "needs a physical device"
+  },
+  "validation_runs": {
+    "environment": "Windows 11; Node 24.19.0; Foundry 1.10.1; local anvil chain 31337",
+    "baseline_before_fixes": { "log": "evidence/reports/phase-2-command-log-baseline.txt", "all_commands_exit_0": true, "vitest": "69 passed", "forge": "17 passed", "audit_script": "0 critical / 0 warning" },
+    "probes_before_fixes": { "file": "evidence/reports/phase-2-probe-results.txt", "tests": 24, "failed": 13, "passed": 11, "note": "13 failures = 12 real defects + 1 error in the probe itself (S-C construction)" },
+    "final_after_fixes": {
+      "log": "evidence/reports/phase-2-command-log-final.txt",
+      "commands": {
+        "forge build": 0, "forge test": 0, "npm run typecheck": 0, "npm test": 0, "npm run test:security": 0,
+        "npm run evidence:report": 0, "npx tsx scripts/generate-traceability.ts": 0, "npx tsx scripts/audit.ts": 0
+      },
+      "forge_tests": "17 passed",
+      "vitest_all": "103 passed (17 files)",
+      "vitest_security_unit_script": "16 passed (3 files; does not include tests/audit)",
+      "audit_script": { "CRITICAL": 0, "WARNING": 0, "INFO": 15 },
+      "evidence_records": { "total": 17, "PASS": 15, "FAIL": 0, "BLOCKED": 0, "NOT TESTED": 2, "claiming_hardware_validation": 0 },
+      "cus002_matrix": { "tests_in_catalog": 15, "automated_PASS": 13, "fully_complete": 0 },
+      "hardware_matrix": { "total": 56, "NOT TESTED": 56, "hardware_validated": 0 }
+    },
+    "commands_not_applicable": []
+  },
+  "findings_verified_by_execution": [
+    { "id": "F-01", "severity": "high", "area": "decoder/policy", "title": "Policy bypass via fake MultiSend target (multiSend selector at arbitrary address decoded as benign)", "probe": "D-A", "status": "fixed_and_reverified" },
+    { "id": "F-02", "severity": "medium", "area": "network guard", "title": "Safe helpers accepted unguarded providers; one-shot chain check (TOCTOU)", "probe": "G-B", "status": "fixed_and_reverified" },
+    { "id": "F-03", "severity": "medium", "area": "policy", "title": "permit() allowance grant not flagged", "probe": "D-B", "status": "fixed_and_reverified" },
+    { "id": "F-04", "severity": "medium", "area": "decoder", "title": "Only MAX_UINT approvals flagged unlimited; near-unlimited passed", "probe": "D-C", "status": "fixed_and_reverified" },
+    { "id": "F-05", "severity": "medium", "area": "hardware adapter", "title": "Ledger adapter silently downgraded to blind-hash on any error; real error hidden", "probe": "H-A,H-B", "status": "fixed_and_reverified" },
+    { "id": "F-06", "severity": "medium", "area": "evidence", "title": "Partial runs recorded PASS with incomplete cases and clobbered other records with FAIL", "probe": "manual vitest -t run + E-C", "status": "fixed_and_reverified" },
+    { "id": "F-07", "severity": "medium", "area": "evidence", "title": "Records carried no git commit/dirty provenance", "probe": "E-A", "status": "fixed_and_reverified" },
+    { "id": "F-08", "severity": "medium", "area": "evidence", "title": "Error text could persist RPC URLs containing API keys", "probe": "E-B,E-B2", "status": "fixed_and_reverified" },
+    { "id": "F-09", "severity": "low", "area": "network guard", "title": "Send-type RPC methods limited to three names (4337, private tx, bundles, eth_sign*, personal_* not covered)", "probe": "G-C", "status": "fixed_and_reverified" },
+    { "id": "F-10", "severity": "low", "area": "network guard", "title": "Chain 31337 accepted with a remote https RPC", "probe": "G-D", "status": "fixed_and_reverified" },
+    { "id": "F-11", "severity": "low", "area": "network guard", "title": "RPC URLs with embedded credentials accepted", "probe": "G-E", "status": "fixed_and_reverified" }
+  ],
+  "suspicions_ruled_out_by_execution": [
+    { "id": "G-A", "claim": "Guard can be evaded by switching RPC chain id after connect (protocol-kit/viem and ethers paths)", "result": "blocked; zero send methods forwarded" },
+    { "id": "G-F", "claim": "Signed txs carry the RPC's chain id", "result": "they carry the configured chain id (EIP-155)" },
+    { "id": "S-A", "claim": "Local EIP-712 digest differs from on-chain digest for unusual fields", "result": "identical in 7 variants" },
+    { "id": "S-B", "claim": "Same owner signature counts twice", "result": "counted once" },
+    { "id": "S-C", "claim": "High-s twin signature fills a second quorum slot", "result": "rejected on-chain" },
+    { "id": "S-D", "claim": "Contract/approved-hash/eth_sign signature types are silently counted off-chain", "result": "reported as problems, not counted" },
+    { "id": "N-A..N-D", "claim": "Nonce handling errors (replay, same-nonce proposals, gap, increments)", "result": "all behave correctly" },
+    { "id": "B-A", "claim": "Fixture bytecode differs from official published code hashes", "result": "all 8 match @safe-global/safe-deployments" },
+    { "id": "P4", "claim": "Safe 3/5 10-step flow and 4 negatives", "result": "8/8 pass with independent on-chain reads" }
+  ],
+  "static_review_and_inferred": [
+    { "id": "R-01", "class": "inferred", "item": "Guard cannot detect an RPC lying about state on an allowed chain" },
+    { "id": "R-02", "class": "static_review", "item": "Chain-id check and send are separate HTTP requests (TOCTOU); mitigated by EIP-155; viem signing chainId under a lying RPC not verified" },
+    { "id": "R-03", "class": "static_review", "item": "Adapter signTypedData allows omitting expectedAddress (only self-consistency verified); not changed" },
+    { "id": "R-04", "class": "static_review", "item": "Trezor parameter shapes and Keystone signData/v conventions unverified against SDKs" },
+    { "id": "R-05", "class": "static_review", "item": "Vendored lib/forge-std tests contain the public Anvil default key (not a secret; may trigger scanners)" },
+    { "id": "R-06", "class": "static_review", "item": "Policy prototype: no approve amount cap when allowed, zero-amount transfers and batch size not limited" },
+    { "id": "R-07", "class": "static_review", "item": "DELEGATECALL/modules are not prevented by Safe; tx guard does not cover module path (demonstrated in TEST-010/012)" },
+    { "id": "R-08", "class": "inferred", "item": "anvil pending-nonce quirk handled only on 31337; Amoy behaviour assumed" },
+    { "id": "R-09", "class": "static_review", "item": "EXECUTION_STATUS per-phase counts were historical; totals now stated" },
+    { "id": "R-10", "class": "static_review", "item": "Published git history includes the author email (informational)" }
+  ],
+  "not_tested": [
+    "Execution on Polygon Amoy",
+    "Large-batch gas / DoS",
+    "Dedicated Solidity static analysis (Slither/Mythril)",
+    "TEST-001, TEST-002, TEST-016 and tests after TEST-018 (Document 11 text not provided)"
+  ],
+  "blocked": [
+    "Amoy: MCOPY/Cancun opcode support unverified (contracts compiled with evm_version cancun)",
+    "Amoy: encrypted persistence of lab owner keys not implemented",
+    "Amoy: testnet-only credentials and funding not provided/reviewed"
+  ],
+  "requires_hardware": {
+    "devices": ["Keystone 3 Pro", "Ledger Flex", "Trezor Safe 5", "Trezor Safe 7"],
+    "checks": "HW-01..HW-14",
+    "entries": 56,
+    "status": "all NOT TESTED"
+  },
+  "test_traceability": {
+    "file": "docs/TEST_TRACEABILITY_MATRIX.md",
+    "ids_covered": "TEST-001..TEST-018 (001, 002, 016 undefined: Document 11 text not provided; no renumbering)",
+    "automated_pass": ["TEST-003", "TEST-004", "TEST-005", "TEST-006", "TEST-007", "TEST-008", "TEST-009", "TEST-010", "TEST-011", "TEST-012", "TEST-013", "TEST-014", "TEST-017"],
+    "not_tested": ["TEST-001", "TEST-002", "TEST-015", "TEST-016", "TEST-018"],
+    "fully_complete": 0
+  },
+  "amoy_plan": { "file": "docs/AMOY_EXECUTION_PLAN.md", "status": "prepared, not executed; awaiting review", "gas_report": "evidence/reports/gas-measured-local.json", "estimated_minimal_flow_gas": 2339613 },
+  "files_changed": {
+    "source": ["src/security/networkGuard.ts", "src/security/secrets.ts", "src/security/txPolicy.ts", "src/decoder/decode.ts", "src/evidence/recorder.ts", "src/hardware/adapters.ts", "src/safe/labSafe.ts", "src/safe/localInfra.ts"],
+    "tests": ["tests/helpers/anvil.ts (LocalProvider now a GuardedProvider)", "tests/audit/helpers.ts", "tests/audit/p1-guard.test.ts", "tests/audit/p2-signatures-nonces.test.ts", "tests/audit/p3-decoder-hardware-evidence.test.ts", "tests/audit/p4-safe-3of5-validation.test.ts", "tests/audit/p5-gas-measure.test.ts"],
+    "scripts": ["scripts/generate-traceability.ts"],
+    "docs": ["docs/PHASE_2_AUDIT_REPORT.md", "docs/TEST_TRACEABILITY_MATRIX.md", "docs/AMOY_EXECUTION_PLAN.md", "docs/SECURITY.md", "docs/EXECUTION_STATUS.md"]
+  },
+  "honesty_notes": [
+    "No existing test was weakened or removed; one probe (S-C) failed initially because of a construction error in the probe itself and was rewritten",
+    "Probes E-A and E-C were reformulated after the pre-fix run",
+    "Pre-fix outputs preserved in evidence/reports/phase-2-probe-results.txt"
+  ]
+}

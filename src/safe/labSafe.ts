@@ -2,7 +2,7 @@ import { Wallet, type JsonRpcProvider } from "ethers";
 import Safe from "@safe-global/protocol-kit";
 import { contractNetworksFor, loadSafeFixture } from "./localInfra.js";
 import { registerSecret } from "../security/secrets.js";
-import { assertChainIdAllowed } from "../security/networkGuard.js";
+import { assertChainIdAllowed, assertGuarded } from "../security/networkGuard.js";
 
 export const SAFE_VERSION = "1.4.1" as const;
 export const LAB_OWNER_COUNT = 5;
@@ -31,6 +31,7 @@ export function createLabOwners(n = LAB_OWNER_COUNT): LabOwner[] {
 
 /** Local-only faucet via anvil_setBalance (no keys involved). */
 export async function fundLocal(provider: JsonRpcProvider, address: string, eth = "10") {
+  assertGuarded(provider);
   if (BigInt(await provider.send("eth_chainId", [])) !== 31337n) throw new Error("fundLocal only runs on local chain 31337");
   await provider.send("anvil_setBalance", [address, "0x" + (BigInt(eth) * 10n ** 18n).toString(16)]);
 }
@@ -51,6 +52,7 @@ export interface LabSafeConfig {
 
 /** Builds the config for the Safe SDK against a provider whose chain id has been verified. */
 async function baseConfig(provider: JsonRpcProvider, signerKey: string) {
+  assertGuarded(provider);
   const chainId = assertChainIdAllowed(BigInt(await provider.send("eth_chainId", [])));
   return { chainId, provider: eip1193(provider) as never, signer: signerKey, contractNetworks: contractNetworksFor(chainId, loadSafeFixture()) };
 }

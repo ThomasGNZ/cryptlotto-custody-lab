@@ -1,7 +1,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { JsonRpcProvider, type BlockTag } from "ethers";
+import { JsonRpcProvider } from "ethers";
+import { GuardedProvider } from "../../src/security/networkGuard.js";
 
 export const LOCAL_PORT = 18545;
 export const LOCAL_URL = `http://127.0.0.1:${LOCAL_PORT}`;
@@ -28,16 +29,9 @@ export async function startAnvil(): Promise<() => Promise<void>> {
   throw new Error("anvil did not start (is Foundry installed at ~/.foundry/bin?)");
 }
 
-/**
- * Local anvil quirk: after a block is mined, eth_getTransactionCount("pending") can lag "latest"
- * (observed: pending=0, latest=1), producing "nonce too low" for ethers wallets. With automine the two are
- * equivalent, so map pending -> latest for the local lab provider only.
- */
-export class LocalProvider extends JsonRpcProvider {
+/** Local test provider: a GuardedProvider pinned to the throwaway anvil (chain 31337, loopback). */
+export class LocalProvider extends GuardedProvider {
   constructor() {
-    super(LOCAL_URL, 31337, { staticNetwork: true, cacheTimeout: -1 }); // no result caching: automine changes state between calls
-  }
-  override async getTransactionCount(address: string, blockTag?: BlockTag) {
-    return super.getTransactionCount(address, blockTag === "pending" ? "latest" : blockTag);
+    super(LOCAL_URL, 31337n);
   }
 }

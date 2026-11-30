@@ -1,7 +1,7 @@
 {
   "project": "CryptLotto Custody Lab",
   "kind": "hardware-compatibility-matrix",
-  "generated_at": "2026-11-30T18:34:24.587Z",
+  "generated_at": "2026-11-30T19:13:10.180Z",
   "statement": "No physical device has been connected or tested. Every entry is NOT TESTED. Software-wallet results are NOT hardware validation.",
   "summary": {
     "total": 56,

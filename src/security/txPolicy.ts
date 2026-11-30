@@ -32,6 +32,8 @@ export function evaluatePolicy(d: DecodedCall, p: Policy): Finding[] {
     if (c.kind === "unknown") f.push({ rule: "no-unknown-call", detail: `${c.to} ${c.args.selector ?? ""}` });
     if (c.kind === "eth.transfer" && c.value > 0n) f.push({ rule: "no-native-value", detail: `${c.value} wei to ${c.to}` });
     if (c.kind === "erc20.approve" && !p.allowApprovals) f.push({ rule: "no-approve", detail: `approve ${c.args.spender}` });
+    if (c.kind === "erc20.permit" && !p.allowApprovals) f.push({ rule: "no-permit", detail: `permit spender ${c.args.spender} value ${c.args.value}` });
+    if (c.flags.includes("UNLIMITED_ALLOWANCE") && !p.allowApprovals) f.push({ rule: "no-unlimited-allowance", detail: c.kind });
     if (c.kind === "erc20.transferFrom") f.push({ rule: "no-transferFrom", detail: `from ${c.args.from}` });
     if (c.kind === "erc20.transfer") {
       if (!tokens.includes(c.to)) f.push({ rule: "token-allowlist", detail: `token ${c.to}` });

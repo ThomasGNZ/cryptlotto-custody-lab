@@ -11,4 +11,8 @@
 | 7 Evidence | Recorder, summary.json and CUS-002 compliance matrix generated (npm run evidence:report); sensitive-data scan blocks report writing. Matrix covers only the 15 test IDs given; TEST-001/002/016 and 019+ need Document 11. |
 | 8 Audit | Internal audit run: 0 CRITICAL, 0 WARNING; clean-checkout build + 69 vitest + 17 forge pass; 2 clean runs give identical results. Not an external audit. |
 
+| Phase-2 audit (2026-11-30) | Independent review + 25 probe tests + Safe 3/5 10-step validation; 11 defects found, fixed and re-verified; see docs/PHASE_2_AUDIT_REPORT.md. Amoy plan prepared, NOT executed. |
+
+Current totals (supersede the per-phase counts above): forge 17/17, vitest 103/103 (17 files), static audit 0 critical / 0 warning. Fixes are uncommitted.
+
 No hardware device has been validated. All hardware-dependent tests are NOT TESTED.
