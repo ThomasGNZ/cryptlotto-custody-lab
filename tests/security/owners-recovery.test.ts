@@ -21,7 +21,7 @@ import { REPO_ROOT } from "../../scripts/lib/runtime.js";
 const A = (n: number) => getAddress("0x" + n.toString(16).padStart(40, "0"));
 const owners5 = [1, 2, 3, 4, 5].map((n) => A(0x100 + n));
 const ok10: RecoveryInput["signingChecks"] = subsetsOf(5, 3).map((s) => ({ subset: s, offchainOk: true, onchainOk: true }));
-const full = (): RecoveryInput => ({ manifestOwners: owners5, recovered: [...owners5], onchainOwners: [...owners5], signingChecks: ok10 });
+const full = (): RecoveryInput => ({ manifestOwners: owners5, recovered: [...owners5], onchainOwners: [...owners5], signingChecks: ok10, onchainThreshold: 3, nonceBefore: 0, nonceAfter: 0, executed: false });
 
 describe("O1 evaluateRecovery: PASS only when EVERYTHING checks out", () => {
   it("has exactly 10 three-of-five subsets", () => expect(subsetsOf(5, 3)).toHaveLength(10));
@@ -52,6 +52,7 @@ describe("O1 evaluateRecovery: PASS only when EVERYTHING checks out", () => {
       (i) => ({ ...i, onchainOwners: undefined }), (i) => ({ ...i, signingChecks: undefined }), (i) => ({ ...i, signingChecks: i.signingChecks!.slice(1) }),
       (i) => ({ ...i, recovered: i.recovered.slice(1) }), (i) => ({ ...i, manifestOwners: i.manifestOwners.slice(1) }),
       (i) => ({ ...i, recovered: i.recovered.map((a, n) => (n === 4 ? null : a)) }),
+      (i) => ({ ...i, onchainThreshold: undefined }), (i) => ({ ...i, onchainThreshold: 2 }), (i) => ({ ...i, nonceBefore: undefined }), (i) => ({ ...i, nonceAfter: 1 }),
     ];
     for (const m of mutations) expect(evaluateRecovery(m(full())).status).not.toBe("PASS");
   });

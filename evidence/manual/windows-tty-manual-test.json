@@ -1,0 +1,22 @@
+{
+  "test_id": "MANUAL-TTY-001",
+  "title": "Windows TTY: hidden passphrase prompt, double entry, owner recovery and restart",
+  "status": "NOT TESTED",
+  "operator": "",
+  "executed_on": "",
+  "environment": { "os": "", "terminal": "", "powershell": "", "node": "" },
+  "steps": [
+    { "id": "S1", "instruction": "Open a real Windows terminal (PowerShell in Windows Terminal or conhost). Confirm no raw-key/passphrase variables exist: Get-ChildItem Env: | Where-Object Name -match 'KEY|SECRET|MNEMONIC|SEED|PASSPHRASE|^LAB_'", "expected": "No output (clean environment).", "observed": null, "notes": "" },
+    { "id": "S2", "instruction": "Run: npm run keygen -- --network 80002 --dir .lab-keys/manual-tty-test  and TYPE a throwaway passphrase (>=16 chars, 3 character classes) at the first prompt.", "expected": "The prompt 'New keystore passphrase:' appears and the characters you type are NOT displayed at all.", "observed": null, "notes": "" },
+    { "id": "S3", "instruction": "Type the SAME passphrase at 'Repeat passphrase:'.", "expected": "The repeat prompt also shows nothing; the command finishes and prints ONLY addresses (deployer + 5 owners), never the passphrase or any key.", "observed": null, "notes": "" },
+    { "id": "S4", "instruction": "Delete .lab-keys/manual-tty-test and run the keygen command again, typing DIFFERENT text at the repeat prompt.", "expected": "Error 'the two passphrase entries do not match'; the directory .lab-keys/manual-tty-test is NOT created or holds no manifest.json.", "observed": null, "notes": "" },
+    { "id": "S5", "instruction": "Run keygen again with a weak passphrase (for example 'short').", "expected": "Rejected by the passphrase policy; nothing is created.", "observed": null, "notes": "" },
+    { "id": "S6", "instruction": "Re-create the keystore with a throwaway passphrase (as S2/S3). Then search the key files for it: Select-String -Path .\\.lab-keys\\manual-tty-test\\* -Pattern '<your throwaway passphrase>' -SimpleMatch", "expected": "No matches (the passphrase is not stored anywhere in the key directory).", "observed": null, "notes": "" },
+    { "id": "S7", "instruction": "Recover the owners: $env:LAB_CHAIN_ID='80002'; $env:LAB_RPC_URL='https://polygon-amoy-bor-rpc.publicnode.com'; $env:LAB_KEYSTORE_DIR='.lab-keys/manual-tty-test'; $env:LAB_DEPLOYER_ADDRESS_ACK='<deployer address printed by keygen>'; npm run owners:recovery  and type the passphrase at the prompt. (No Safe address is set, so no network call is made.)", "expected": "The prompt is hidden. The command exits with code 2 and says NOT TESTED because no Safe was given, but the newest evidence/reports/owners-recovery-80002-*.json lists 5 recovered_owner_addresses EQUAL to manifest_owner_addresses, and contains no passphrase or key.", "observed": null, "notes": "" },
+    { "id": "S8", "instruction": "Run the same command again but type a WRONG passphrase at the prompt.", "expected": "Exit code 1, record status FAIL, 'could not decrypt'; the wrong passphrase is not echoed anywhere.", "observed": null, "notes": "" },
+    { "id": "S9", "instruction": "CLOSE the terminal window completely (restart the process), open a NEW one, set the same variables and run S7 again with the correct passphrase.", "expected": "Same result as S7: the same 5 addresses are recovered after the restart.", "observed": null, "notes": "" },
+    { "id": "S10", "instruction": "Delete the test keystore: Remove-Item -Recurse -Force .lab-keys/manual-tty-test ; confirm git status shows no .lab-keys changes.", "expected": "Directory removed; git status clean of key files.", "observed": null, "notes": "" }
+  ],
+  "attestation": "",
+  "how_to_finish": "Fill operator, executed_on (UTC date/time), environment, set observed to \"yes\" or \"no\" for EVERY step, and set attestation to exactly: I performed every step myself on a real Windows terminal and recorded what I saw   Then run: npm run manual:tty:check . The status is COMPUTED; do not edit it by hand."
+}

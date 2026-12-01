@@ -1,0 +1,82 @@
+{
+  "verdict": "NO-GO",
+  "transactions_sent": 0,
+  "expected_chain_id": 80002,
+  "providers": {
+    "primary": "127.0.0.1:18901",
+    "secondary": "polygon-amoy.gateway.tenderly.co"
+  },
+  "checks": [
+    {
+      "id": "C01",
+      "title": "two independent endpoints",
+      "status": "PASS",
+      "detail": "127.0.0.1:18901 vs polygon-amoy.gateway.tenderly.co"
+    },
+    {
+      "id": "C02",
+      "title": "primary reachable and reports the expected chain id",
+      "status": "PASS",
+      "detail": "127.0.0.1:18901: chain 80002"
+    },
+    {
+      "id": "C03",
+      "title": "secondary reachable and reports the expected chain id",
+      "status": "PASS",
+      "detail": "polygon-amoy.gateway.tenderly.co: chain 80002"
+    },
+    {
+      "id": "C04",
+      "title": "block numbers close",
+      "status": "FAIL",
+      "detail": "providers differ by 24 blocks (> 20): 54325567 vs 54325591"
+    },
+    {
+      "id": "C05",
+      "title": "same chain history (block hash agreement at tip-depth)",
+      "status": "PASS",
+      "detail": "block 54325555 hash 0x87848d3e112d… identical"
+    },
+    {
+      "id": "C06",
+      "title": "tips not stale (block timestamps vs local clock)",
+      "status": "PASS",
+      "detail": "127.0.0.1:18901 25s, polygon-amoy.gateway.tenderly.co 1s"
+    },
+    {
+      "id": "C07",
+      "title": "EVM compatibility: MCOPY (Cancun) executes on both",
+      "status": "PASS",
+      "detail": "MCOPY ok on 127.0.0.1:18901, polygon-amoy.gateway.tenderly.co"
+    },
+    {
+      "id": "C08",
+      "title": "Safe v1.4.1 contracts: code hash identical on both providers, in the fixture and in safe-deployments",
+      "status": "PASS",
+      "detail": "8 contracts identical on both providers and equal to the published hashes"
+    },
+    {
+      "id": "C09",
+      "title": "fee market sane on both (EIP-1559 baseFee, gas price within bounds)",
+      "status": "PASS",
+      "detail": "127.0.0.1:18901 gasPrice 32.14 gwei, baseFee 30.00 gwei; polygon-amoy.gateway.tenderly.co gasPrice 79.88 gwei, baseFee 30.00 gwei"
+    },
+    {
+      "id": "C10",
+      "title": "fee history identical on both over a fixed historical window (eth_feeHistory)",
+      "status": "PASS",
+      "detail": "blocks 54325552..54325555: baseFee 30.0/30.0/30.0/30.0/30.0 gwei, identical on both"
+    }
+  ],
+  "methods_used": [
+    "eth_blockNumber",
+    "eth_call",
+    "eth_chainId",
+    "eth_feeHistory",
+    "eth_gasPrice",
+    "eth_getBlockByNumber",
+    "eth_getCode"
+  ],
+  "generated_at": "2026-12-01T18:06:09.297Z",
+  "note": "Read-only. GO means only that these checks passed at this moment; it is not an authorisation to execute on Amoy."
+}

@@ -31,6 +31,9 @@ let onchainOwners: string[] | undefined;
 let checks: SubsetCheck[] | undefined;
 let safe: string | undefined;
 let executedHash: string | undefined;
+let onchainThreshold: number | undefined;
+let nonceBefore: number | undefined;
+let nonceAfter: number | undefined;
 const problems: string[] = [];
 
 try {
@@ -58,11 +61,12 @@ try {
       const provider = (await createGuardedProvider(cfg)) as JsonRpcProvider;
       const r = await checkAllThreeOfFive(provider, safe, keys.owners as Wallet[], { executeOnLocal: execute, executor: keys.deployer.connect(provider) as Wallet });
       onchainOwners = r.onchainOwners; checks = r.checks; executedHash = r.executedHash;
+      onchainThreshold = r.threshold; nonceBefore = r.nonceBefore; nonceAfter = r.nonceAfter;
     } catch (e) {
       problems.push("Safe check failed: " + redactSecrets((e as Error).message).slice(0, 250));
     }
   }
-  verdict = evaluateRecovery({ manifestOwners, recovered, onchainOwners, signingChecks: checks });
+  verdict = evaluateRecovery({ manifestOwners, recovered, onchainOwners, signingChecks: checks, onchainThreshold, nonceBefore, nonceAfter, executed: Boolean(executedHash) });
   if (problems.length) verdict = { status: "FAIL", reasons: [...problems, ...verdict.reasons] };
 } catch (e) {
   verdict = { status: "FAIL", reasons: [redactSecrets((e as Error).message).slice(0, 300)] };
@@ -78,6 +82,9 @@ const record = {
   manifest_owner_addresses: manifestOwners,
   recovered_owner_addresses: recovered,
   onchain_owner_addresses: onchainOwners ?? null,
+  onchain_threshold: onchainThreshold ?? null,
+  nonce_before: nonceBefore ?? null,
+  nonce_after: nonceAfter ?? null,
   subsets_checked: checks?.length ?? 0,
   subsets_ok: checks?.filter((c) => c.offchainOk && c.onchainOk).length ?? 0,
   transactions_sent: executedHash ? 1 : 0,

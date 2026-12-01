@@ -15,6 +15,12 @@ export interface RecoveryInput {
   /** Owners read from the Safe contract; undefined = no Safe was checked. */
   onchainOwners?: string[];
   signingChecks?: SubsetCheck[];
+  /** Threshold stored in the Safe contract: MUST be exactly LAB_THRESHOLD (3 valid signatures also satisfy a 1- or 2-of-5). */
+  onchainThreshold?: number;
+  /** Safe nonce read before and after the check: unchanged for a view-only check, +1 after one execution. */
+  nonceBefore?: number;
+  nonceAfter?: number;
+  executed?: boolean;
   /** Number of signing subsets that MUST have been checked (all 3-of-5 combinations = 10). */
   requiredSubsets?: number;
 }
@@ -55,6 +61,12 @@ export function evaluateRecovery(i: RecoveryInput): RecoveryVerdict {
   if (i.onchainOwners) {
     const on = i.onchainOwners.map(getAddress).sort();
     if (on.join() !== [...rec].sort().join()) fail.push("recovered owners differ from the owners stored in the Safe contract");
+    if (i.onchainThreshold === undefined) incomplete.push("the Safe threshold was not read");
+    else if (i.onchainThreshold !== LAB_THRESHOLD) fail.push(`Safe threshold is ${i.onchainThreshold}, the 3/5 architecture requires exactly ${LAB_THRESHOLD}`);
+    if (i.nonceBefore === undefined || i.nonceAfter === undefined) incomplete.push("the Safe nonce was not read before and after");
+    else if (i.executed ? i.nonceAfter !== i.nonceBefore + 1 : i.nonceAfter !== i.nonceBefore) {
+      fail.push(`Safe nonce went ${i.nonceBefore} -> ${i.nonceAfter}, expected ${i.executed ? "+1 after one execution" : "unchanged for a view-only check"}`);
+    }
     const need = i.requiredSubsets ?? subsetsOf(want, LAB_THRESHOLD).length;
     const checks = i.signingChecks ?? [];
     if (!checks.length) incomplete.push("3-of-5 signing was not exercised");
@@ -78,16 +90,17 @@ export function evaluateRecovery(i: RecoveryInput): RecoveryVerdict {
  */
 export async function checkAllThreeOfFive(
   provider: JsonRpcProvider, safeAddress: string, owners: Wallet[], opts: { executeOnLocal?: boolean; executor?: Wallet } = {},
-): Promise<{ checks: SubsetCheck[]; onchainOwners: string[]; threshold: number; executedHash?: string }> {
+): Promise<{ checks: SubsetCheck[]; onchainOwners: string[]; threshold: number; nonceBefore: number; nonceAfter: number; executedHash?: string }> {
   // the executor pays gas (owners sign off-chain and are not funded); default to owners[0] for view-only use
   assertGuarded(provider); // this function can submit a transaction (executeOnLocal): never through an unguarded provider
   const reader = await connectLabSafe(provider, safeAddress, opts.executor ?? owners[0]);
   const onchainOwners = (await reader.getOwners()).map(getAddress);
   const threshold = await reader.getThreshold();
+  const nonceBefore = await reader.getNonce();
   const checks: SubsetCheck[] = [];
   // If the recovered keys are not exactly the Safe's owners, signing cannot meaningfully succeed: report the mismatch only.
   const sameSet = [...onchainOwners].sort().join() === owners.map((w) => getAddress(w.address)).sort().join();
-  if (!sameSet) return { checks, onchainOwners, threshold };
+  if (!sameSet) return { checks, onchainOwners, threshold, nonceBefore, nonceAfter: await reader.getNonce() };
   let executedHash: string | undefined;
   for (const subset of subsetsOf(owners.length, LAB_THRESHOLD)) {
     const tx = await reader.createTransaction({ transactions: [{ to: safeAddress, value: "0", data: "0x" }] });
@@ -105,5 +118,5 @@ export async function checkAllThreeOfFive(
     }
     checks.push(c);
   }
-  return { checks, onchainOwners, threshold, executedHash };
+  return { checks, onchainOwners, threshold, nonceBefore, nonceAfter: await reader.getNonce(), executedHash };
 }

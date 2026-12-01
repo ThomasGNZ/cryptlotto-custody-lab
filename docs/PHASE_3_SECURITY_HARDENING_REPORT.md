@@ -122,3 +122,7 @@ Para recuperar los owners tras reiniciar (cuando exista el keystore): `$env:LAB_
 - Aunque se ejecute en Amoy seguirá siendo validación con claves de software: **no** sustituye las pruebas con Keystone, Ledger y Trezor.
 
 **No avanzo a Amoy.** Espero tu revisión y tu aprobación expresa.
+
+
+## Fe de erratas (Fase 3.5, 2026-12-01)
+En la sección 1 se afirma que la recuperación de owners es PASS solo cuando todo se cumple. La auditoría de la Fase 3.5 encontró que **no exigía threshold = 3** (un Safe con threshold 1 o 2 y los owners correctos se registraba PASS) y que **no verificaba el nonce**. Corregido en la Fase 3.5 (F35-02/F35-03, con 7 pruebas nuevas ejecutadas antes y después). Ver `docs/PHASE_3_5_INDEPENDENT_AUDIT.md`, sección 4.

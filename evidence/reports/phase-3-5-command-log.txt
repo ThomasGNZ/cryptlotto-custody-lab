@@ -1,0 +1,64 @@
+$ forge build
+   │             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   │
+   ╰ help: https://getfoundry.sh/forge/linting/reentrancy-events
+[exit 0]
+
+$ forge test
+[PASS] test_runs_on_local_and_amoy() (gas: 4503119)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 18.60ms (20.65ms CPU time)
+
+Ran 3 test suites in 28.45ms (53.23ms CPU time): 17 tests passed, 0 failed, 0 skipped (17 total tests)
+[exit 0]
+
+$ npm run typecheck
+
+> cryptlotto-custody-lab@0.1.0 typecheck
+> tsc --noEmit
+[exit 0]
+
+$ npm run test:report
+
+> cryptlotto-custody-lab@0.1.0 test:report
+> vitest run --reporter=json --outputFile=.vitest-raw.json && tsx scripts/summarize-vitest.ts
+
+JSON report written to C:/Users/thoma/Documents/CryptoAD/cryptlotto-custody-lab/.vitest-raw.json
+{"files":28,"tests":236,"PASS":236,"FAIL":0,"NOT TESTED":0}
+[exit 0]
+
+$ npm run test:security
+
+
+ Test Files  7 passed (7)
+      Tests  72 passed (72)
+   Start at  13:18:59
+   Duration  217.84s (tests 95%, import 5%)
+[exit 0]
+
+$ npm run evidence:report
+TEST-015  auto=NOT TESTED hw=NOT TESTED complete=false
+TEST-017  auto=PASS       hw=NOT TESTED complete=false
+TEST-018  auto=NOT TESTED hw=NOT TESTED complete=false
+[exit 0]
+
+$ npx tsx scripts/audit.ts
+{ CRITICAL: 0, WARNING: 0, INFO: 20 } no critical static findings
+[exit 0]
+
+$ npx tsx scripts/scan-history.ts
+  },
+  "real_finding_count": 0,
+  "sensitive_file_names": 1,
+  "tracked_but_ignored": 0,
+  "verdict": "no real secret found in the scanned history"
+}
+[exit 0]
+
+$ npm run manual:tty:check
+> tsx scripts/check-manual-tty.ts
+
+MANUAL-TTY-001 recorded status: NOT TESTED | computed from observations: NOT TESTED | consistent: true
+steps answered: 0/10
+[exit 2]
+
+ALL-DONE

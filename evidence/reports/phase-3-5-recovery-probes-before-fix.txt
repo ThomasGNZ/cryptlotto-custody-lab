@@ -1,0 +1,7 @@
+# Phase 3.5 recovery probes BEFORE the fix: 2026-12-01T18:04:03Z, HEAD 47a2b5b00c131b82c00447bd6be2b5d130b40a73
+# command: npx vitest run tests/audit/p9
+     × a Safe with the right owners but threshold 2 is NOT recorded as PASS (3 signatures also satisfy a 2-of-5)
+     × threshold 1 and threshold 3 with an extra (6th) owner are FAIL
+     × a view-only check leaves the Safe nonce unchanged and reports it; an executed check advances it by exactly one
+     × an inconsistent nonce (changed during a view-only check, or not advanced after an execution) is FAIL
+      Tests  4 failed | 3 passed (7)

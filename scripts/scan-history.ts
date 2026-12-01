@@ -1,0 +1,236 @@
+/**
+ * Full-history secret scan. Reads EVERY object in the local Git object database (all commits of all refs, files that were
+ * later deleted, and unreachable objects), not just the working tree. READ-ONLY.
+ *
+ * It NEVER prints or stores a secret value: findings carry only the detector, path, short commit, line number and a short
+ * SHA-256 fingerprint of the match. Exit code 1 if any finding classified REAL_SECRET_SUSPECTED exists.
+ *   npx tsx scripts/scan-history.ts            -> evidence/reports/secret-history-scan.json
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Mnemonic, Wallet, wordlists } from "ethers";
+import { KNOWN_PUBLIC_DEV_ADDRESSES } from "../src/security/keys.js";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const git = (args: string[], max = 512 * 1024 * 1024) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: max });
+const fp = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 10);
+
+type Class = "PUBLIC_DEV_KEY" | "TEST_VECTOR" | "THROWAWAY_TEST_CREDENTIAL" | "HASH_OR_NON_KEY" | "THIRD_PARTY_PUBLIC_CONSTANT" | "NOT_A_CREDENTIAL" | "LOCAL_AUDIT_PROBE" | "REAL_SECRET_SUSPECTED" | "REVIEW";
+interface Finding { blob: string; detector: string; class: Class; path: string; commits: string[]; line: number; fingerprint: string; note: string }
+
+// ---- 1. enumerate objects, paths and the commits that introduced each blob ----
+const objs = git(["cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objecttype) %(objectsize)"]).trim().split("\n");
+const blobs = objs.map((l) => l.split(" ")).filter((x) => x[1] === "blob").map((x) => ({ sha: x[0], size: Number(x[2]) }));
+const reach = new Map<string, string>(); // blob -> path (any reachable name)
+for (const l of git(["rev-list", "--objects", "--all"]).split("\n")) { const i = l.indexOf(" "); if (i > 0) reach.set(l.slice(0, i), l.slice(i + 1)); }
+// staged (index) blobs are not reachable from any ref but belong to a tracked path: map them too
+for (const l of git(["ls-files", "-s"]).split("\n")) { const m = l.match(/^\d+ ([0-9a-f]{40}) \d\t(.+)$/); if (m && !reach.has(m[1])) reach.set(m[1], m[2]); }
+const commitsOf = new Map<string, Set<string>>(); // blob -> short commits touching it
+const deletedPaths = new Set<string>();
+const everPaths = new Set<string>();
+{
+  const raw = git(["log", "--all", "--no-abbrev", "--raw", "--format=C %h"]);
+  let cur = "";
+  for (const l of raw.split("\n")) {
+    if (l.startsWith("C ")) { cur = l.slice(2); continue; }
+    const m = l.match(/^:\d+ \d+ ([0-9a-f]{40}) ([0-9a-f]{40}) ([A-Z])\d*\t(.+)$/);
+    if (!m) continue;
+    const [, oldSha, newSha, st, path] = m;
+    everPaths.add(path);
+    if (st === "D") deletedPaths.add(path);
+    for (const s of [oldSha, newSha]) { if (/^0+$/.test(s)) continue; (commitsOf.get(s) ?? commitsOf.set(s, new Set()).get(s)!).add(cur); }
+  }
+}
+const commitCount = git(["rev-list", "--all", "--count"]).trim();
+const unreachable = spawnSync("git", ["fsck", "--unreachable", "--no-reflogs"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter((l) => l.startsWith("unreachable blob")).length;
+
+// ---- 2. gather addresses seen anywhere (to tell hashes from keys whose address is referenced) ----
+const MAX = 2 * 1024 * 1024;
+const readBlob = (sha: string): string | null => {
+  const r = spawnSync("git", ["cat-file", "blob", sha], { cwd: ROOT, maxBuffer: MAX + 1024 });
+  if (r.status !== 0 || !r.stdout) return null;
+  const b = r.stdout as Buffer;
+  if (b.includes(0)) return null; // binary
+  return b.toString("utf8");
+};
+const texts = new Map<string, string>();
+const addresses = new Set<string>();
+let scannedBytes = 0, skippedBig = 0, skippedBinary = 0;
+for (const b of blobs) {
+  if (b.size > MAX) { skippedBig++; continue; }
+  const t = readBlob(b.sha);
+  if (t === null) { skippedBinary++; continue; }
+  texts.set(b.sha, t); scannedBytes += b.size;
+  for (const m of t.matchAll(/0x[0-9a-fA-F]{40}\b/g)) addresses.add(m[0].toLowerCase());
+}
+const known = new Set(KNOWN_PUBLIC_DEV_ADDRESSES.map((a) => a.toLowerCase()));
+
+// ---- 3. detectors ----
+const findings: Finding[] = [];
+const wl = wordlists.en;
+const lineOf = (t: string, idx: number) => t.slice(0, idx).split("\n").length;
+const isTest = (p: string) => /^(tests?|test)\//.test(p);
+const pathOf = (sha: string) => reach.get(sha) ?? "(unreachable/deleted blob)";
+const add = (sha: string, detector: string, cls: Class, idx: number, value: string, note: string) => {
+  const t = texts.get(sha)!;
+  findings.push({ blob: sha, detector, class: cls, path: pathOf(sha), commits: [...(commitsOf.get(sha) ?? [])].slice(0, 5), line: lineOf(t, idx), fingerprint: fp(value), note });
+};
+
+const PUBLIC_DEV_PHRASE = "test test test test test test test test test test test junk";
+for (const [sha, t] of texts) {
+  const path = pathOf(sha);
+  // PEM
+  for (const m of t.matchAll(/-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/=\r\n]{40,}/g)) add(sha, "pem-private-key", "REAL_SECRET_SUSPECTED", m.index!, m[0], "PEM private key block with body");
+  // encrypted keystore JSON
+  if (/"(?:Crypto|crypto)"\s*:\s*\{/.test(t) && /"(?:kdf|ciphertext)"/.test(t)) add(sha, "keystore-json", /^tests?\//.test(path) ? "TEST_VECTOR" : "REAL_SECRET_SUSPECTED", 0, path, "JSON keystore structure");
+  // BIP-39 phrases with a valid checksum (12..24 consecutive wordlist words)
+  const words = [...t.toLowerCase().matchAll(/[a-z]+/g)];
+  for (let i = 0; i + 12 <= words.length; i++) {
+    for (const n of [24, 21, 18, 15, 12]) {
+      if (i + n > words.length) continue;
+      const slice = words.slice(i, i + n);
+      // words must be separated only by single spaces in the source
+      const span = t.slice(slice[0].index!, slice[n - 1].index! + slice[n - 1][0].length);
+      if (!/^[a-zA-Z]+( [a-zA-Z]+)*$/.test(span)) continue;
+      if (!slice.every((w) => wl.getWordIndex(w[0]) >= 0)) continue;
+      const phrase = slice.map((w) => w[0]).join(" ");
+      if (!Mnemonic.isValidMnemonic(phrase)) continue;
+      add(sha, "bip39-phrase", phrase === PUBLIC_DEV_PHRASE ? "PUBLIC_DEV_KEY" : "REAL_SECRET_SUSPECTED", slice[0].index!, phrase,
+        phrase === PUBLIC_DEV_PHRASE ? "the PUBLIC Anvil/Hardhat dev phrase (used only to prove its keys are rejected)" : "valid BIP-39 phrase");
+      i += n - 1; break;
+    }
+  }
+  // 64-hex: private keys vs hashes
+  for (const m of new Set([...t.matchAll(/\b(?:0x)?[0-9a-fA-F]{64}\b/g)].map((x) => x[0]))) {
+    const idx = t.indexOf(m);
+    let addr: string | null = null;
+    try { addr = new Wallet(m.startsWith("0x") ? m : "0x" + m).address.toLowerCase(); } catch { /* not a valid scalar */ }
+    if (addr && known.has(addr)) add(sha, "hex64-key-candidate", "PUBLIC_DEV_KEY", idx, m, "PUBLIC Anvil/Hardhat development key (published everywhere; not a secret)");
+    else if (addr && addresses.has(addr)) add(sha, "hex64-key-candidate", "REAL_SECRET_SUSPECTED", idx, m, "its derived address is referenced elsewhere in history");
+    else add(sha, "hex64-key-candidate", "HASH_OR_NON_KEY", idx, m, "valid 32-byte value whose address appears nowhere: tx hash / digest / code hash");
+  }
+  // credentials and tokens
+  const CRED: [string, RegExp][] = [
+    ["github-token", /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{50,}\b/g],
+    ["aws-access-key", /\bAKIA[0-9A-Z]{16}\b/g], ["google-api-key", /\bAIza[0-9A-Za-z_-]{35}\b/g],
+    ["slack-token", /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g], ["openai-like-key", /\bsk-[A-Za-z0-9]{32,}\b/g],
+    ["jwt", /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g],
+    ["url-with-credentials", /https?:\/\/[^\s/:@"']+:[^\s/@"']+@[^\s"']+/g],
+    ["rpc-url-with-key", /https?:\/\/[^\s"']+\/(?:v[23]|rpc)\/[0-9a-fA-F]{24,}\b/g],
+    ["bearer-token", /\bBearer\s+[A-Za-z0-9._~+/-]{24,}=*/g],
+    ["api-key-assignment", /\b(?:api[_-]?key|apikey|access[_-]?token|auth[_-]?token)\s*[:=]\s*["']?[A-Za-z0-9_\-]{20,}["']?/gi],
+  ];
+  for (const [name, re] of CRED) for (const m of t.matchAll(re)) {
+    const synthetic = /abcdefghijklmnopqrstuvwxyz|SUPERSECRET|APIKEY_ABC|user:pw|user:pass|example|XXXX/i.test(m[0]);
+    add(sha, name, synthetic && isTest(path) ? "TEST_VECTOR" : "REAL_SECRET_SUSPECTED", m.index!, m[0], synthetic ? "synthetic scanner test vector" : "credential-looking string");
+  }
+  // passphrase / password literals
+  for (const m of t.matchAll(/\b\w*(?:PASS(?:PHRASE|WORD)?|SECRET|PASSWORD)\w*\s*[:=]\s*["'`]([^"'`\n]{10,})["'`]/gi)) {
+    const val = m[1];
+    if (/^\s*(\$|<|process\.env|env\[)/.test(val) || /\bRead-Host\b/.test(val)) continue;
+    add(sha, "credential-literal", isTest(path) ? "THROWAWAY_TEST_CREDENTIAL" : "REVIEW", m.index!, val, isTest(path) ? "constant in a test; used only for temporary test keystores that are deleted after the test" : "literal outside tests: review");
+  }
+}
+// sensitive file names ever committed (including deleted ones)
+const SENSITIVE_NAME = /(^|\/)(\.env(\.[^/]*)?|\.lab-keys(\/|$)|id_rsa|id_ed25519|[^/]*\.(pem|p12|pfx|key|keystore)|keystore[^/]*|mnemonic[^/]*|[^/]*seed[^/]*|secrets?\.[a-z]+|credentials[^/]*)$/i;
+const sensitiveNames = [...everPaths].filter((p) => SENSITIVE_NAME.test(p) && p !== ".env.example");
+// commit messages
+const msgFindings = /\b(?:0x)?[0-9a-fA-F]{64}\b|BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}/.test(git(["log", "--all", "--format=%B"]));
+
+// ---- 4. published files vs .gitignore ----
+const trackedButIgnored = spawnSync("git", ["ls-files", "-ci", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
+const remote = spawnSync("git", ["ls-remote", "--heads", "--tags", "origin"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter(Boolean).map((l) => l.split("\t")[1]);
+const headTree = git(["ls-tree", "-r", "--name-only", "HEAD"]).split("\n").filter(Boolean);
+const ignoreProbes = [".env", ".env.local", ".lab-keys/80002/owner-1.json", ".lab-keys/80002/manifest.json", "keystore.json", "keystore-owner1.json", "UTC--2026-12-01T00-00-00.000Z--abc", "wallet.json", "mnemonic.txt", "id.key", "id_rsa"]
+  .map((p) => ({ path: p, ignored: spawnSync("git", ["check-ignore", "-q", p], { cwd: ROOT }).status === 0 }));
+
+// ---- 4b. explicit, justified triage (a finding is never deleted: it is re-classified with its reason) ----
+// Blobs that are exactly my own audit mutation probes (content verified by git hash-object; unreachable, never pushed).
+const PROBE_BLOBS = new Set<string>(["21d8159d85efc4e4aaed502d52ae5bb42ef8bea6", "d3fa7f184c9fe1c984d600d5553ca22df82d1012", "01674333f2c466c73415222e8c846738f0dd4ff8"]);
+const TRIAGE: { when: (f: Finding) => boolean; cls: Class; reason: string }[] = [
+  { when: (f) => f.detector === "rpc-url-with-key" && /^lib\/forge-std\//.test(f.path), cls: "THIRD_PARTY_PUBLIC_CONSTANT", reason: "default Sepolia RPC URL shipped inside foundry-rs/forge-std v1.10.0 (vendored; src/ unmodified). Published upstream, not ours, not rotatable by us." },
+  { when: (f) => f.detector === "credential-literal" && f.path === "src/security/passphrase.ts", cls: "NOT_A_CREDENTIAL", reason: "the NAME of the environment variable and prompt text, not a passphrase" },
+  { when: (f) => f.detector === "credential-literal" && /^docs\/.*\.md$/.test(f.path), cls: "NOT_A_CREDENTIAL", reason: "documentation prose: the status word PASS followed by a quoted identifier" },
+  { when: (f) => f.detector === "credential-literal" && /^evidence\/manual\//.test(f.path), cls: "NOT_A_CREDENTIAL", reason: "operator instruction text in the manual-test template (no value is a credential)" },
+];
+for (const f of findings) {
+  if (f.class !== "REAL_SECRET_SUSPECTED" && f.class !== "REVIEW") continue;
+  const t = TRIAGE.find((r) => r.when(f));
+  if (t) { f.class = t.cls; f.note = t.reason; }
+}
+// unreachable blobs: ONLY the verified probe blobs are downgraded; a synthetic vector in an unreachable blob is a test vector;
+// anything else unreachable stays flagged for review.
+for (const f of findings) {
+  if (f.path !== "(unreachable/deleted blob)" || (f.class !== "REAL_SECRET_SUSPECTED" && f.class !== "REVIEW")) continue;
+  if (PROBE_BLOBS.has(f.blob)) { f.class = "LOCAL_AUDIT_PROBE"; f.note = "unreachable local blob that is byte-for-byte one of this audit's own mutation probes (verified with git hash-object); never pushed"; }
+  else if (/synthetic/.test(f.note)) { f.class = "TEST_VECTOR"; f.note = "synthetic scanner test vector in an unreachable intermediate (staged) version of a test file; never pushed"; }
+}
+
+// ---- 5. report ----
+const byClass: Record<string, number> = {};
+const byDetector: Record<string, Record<string, number>> = {};
+for (const f of findings) {
+  byClass[f.class] = (byClass[f.class] ?? 0) + 1;
+  (byDetector[f.detector] ??= {})[f.class] = ((byDetector[f.detector] ?? {})[f.class] ?? 0) + 1;
+}
+const compact = (c: Class) => {
+  // group identical (detector, path, class) to keep the report readable; values are never included
+  const g = new Map<string, { detector: string; path: string; commits: Set<string>; lines: number[]; count: number; fingerprints: Set<string>; note: string }>();
+  for (const f of findings.filter((x) => x.class === c)) {
+    const k = `${f.detector}|${f.path}`;
+    const e = g.get(k) ?? { detector: f.detector, path: f.path, commits: new Set(), lines: [], count: 0, fingerprints: new Set(), note: f.note };
+    f.commits.forEach((x) => e.commits.add(x)); e.lines.push(f.line); e.count++; e.fingerprints.add(f.fingerprint);
+    g.set(k, e);
+  }
+  return [...g.values()].map((e) => ({ detector: e.detector, path: e.path, occurrences: e.count, commits: [...e.commits], first_lines: e.lines.slice(0, 5), distinct_fingerprints: e.fingerprints.size, note: e.note }));
+};
+const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW");
+const report = {
+  project: "CryptLotto Custody Lab",
+  kind: "git-history-secret-scan",
+  generated_at: new Date().toISOString(),
+  head: git(["rev-parse", "HEAD"]).trim(),
+  coverage: {
+    commits_all_refs: Number(commitCount), objects_total: objs.length, blobs_total: blobs.length,
+    blobs_scanned_as_text: texts.size, skipped_binary: skippedBinary, skipped_over_2MiB: skippedBig, bytes_scanned: scannedBytes,
+    unreachable_blobs: unreachable, paths_ever_committed: everPaths.size, deleted_paths: deletedPaths.size,
+    commit_messages_scanned: true, remote_refs: remote,
+  },
+  detectors: ["pem-private-key", "keystore-json", "bip39-phrase (checksum-valid)", "hex64-key-candidate (address cross-reference + public dev keys)", "github/aws/google/slack/openai-like tokens", "jwt", "url-with-credentials", "rpc-url-with-key", "bearer-token", "api-key-assignment", "credential-literal", "sensitive file names"],
+  secrets_printed: false,
+  totals_by_class: byClass,
+  totals_by_detector: byDetector,
+  real_finding_count: real.length,
+  verdict: real.length ? "REAL_SECRET_SUSPECTED: stop, rotate/revoke (see docs/SECRET_HISTORY_AUDIT.md)" : "no real secret found in the scanned history",
+  findings_public_dev_keys: compact("PUBLIC_DEV_KEY"),
+  findings_test_vectors: compact("TEST_VECTOR"),
+  findings_throwaway_test_credentials: compact("THROWAWAY_TEST_CREDENTIAL"),
+  findings_hash_or_non_key_summary: (() => { const m = new Map<string, number>(); for (const f of findings.filter((x) => x.class === "HASH_OR_NON_KEY")) m.set(f.path, (m.get(f.path) ?? 0) + 1); return [...m].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count); })(),
+  findings_needing_review: compact("REAL_SECRET_SUSPECTED").concat(compact("REVIEW")),
+  findings_third_party_public_constants: compact("THIRD_PARTY_PUBLIC_CONSTANT"),
+  findings_not_a_credential: compact("NOT_A_CREDENTIAL"),
+  findings_local_audit_probes: compact("LOCAL_AUDIT_PROBE"),
+  sensitive_file_names_ever_committed: sensitiveNames,
+  deleted_paths_sample: [...deletedPaths].slice(0, 10),
+  deleted_paths_total: deletedPaths.size,
+  commit_messages_contain_key_like_text: msgFindings,
+  published_vs_ignored: {
+    tracked_but_ignored_files: trackedButIgnored,
+    head_tracked_files: headTree.length,
+    head_contains_env_or_key_dirs: headTree.filter((p) => /(^|\/)\.env$|^\.lab-keys\//.test(p)),
+    ignore_probes: ignoreProbes,
+  },
+  limitations: [
+    "Local object database only; the remote (GitHub) cannot be scanned beyond what was pushed. Forks/clones/caches made while the repository was public are outside this scan.",
+    "Binary blobs and blobs larger than 2 MiB are skipped (reported above).",
+    "Detection is heuristic: a custom secret format would not be recognised.",
+    "Test passphrase constants are throwaway values for temporary test keystores, not secrets of any real key.",
+  ],
+};
+mkdirSync(resolve(ROOT, "evidence/reports"), { recursive: true });
+writeFileSync(resolve(ROOT, "evidence/reports/secret-history-scan.json"), JSON.stringify(report, null, 2));
+console.log(JSON.stringify({ coverage: report.coverage, totals_by_class: byClass, real_finding_count: real.length, sensitive_file_names: sensitiveNames.length, tracked_but_ignored: trackedButIgnored.length, verdict: report.verdict }, null, 2));
+process.exit(real.length ? 1 : 0);

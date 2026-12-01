@@ -1,0 +1,172 @@
+{
+  "tool": "slither-analyzer 0.11.6 (isolated Python 3.11 venv outside the repo)",
+  "command": "slither . --filter-paths \"node_modules|lib/|test/|script/\" --json <file>  (foundry project; forge build --build-info)",
+  "scope": "contracts/*.sol and contracts/mocks/*.sol (28 contracts incl. dependencies were analysed; results filtered to project paths). OpenZeppelin 5.6.1 (node_modules) and forge-std are third-party and excluded from the findings list. test/ and script/ are not compiled by slither's foundry mode; script/DeployTestContracts.s.sol was reviewed manually.",
+  "detectors_run": 102,
+  "slither_success": true,
+  "results_total": 11,
+  "by_impact": {
+    "Medium": 1,
+    "Low": 7,
+    "Informational": 1,
+    "Optimization": 2
+  },
+  "high_or_medium_true_positives": 0,
+  "generated_at": "2026-12-01T17:56:29.513Z",
+  "findings": [
+    {
+      "id": "SL-01",
+      "detector": "uninitialized-local",
+      "impact": "Medium",
+      "confidence": "Medium",
+      "file": "contracts/TestBatch.sol",
+      "lines": [
+        73,
+        73
+      ],
+      "summary": "TestBatch._independent(bytes32,TestBatch.Op[]).ok (contracts/TestBatch.sol#73) is a local variable never initialized",
+      "verdict": "FALSE POSITIVE (justified)",
+      "disposition": "`bool ok;` is assigned on every path: `ok = r` in the try branch and `ok = false` in the catch branch before it is read. Default false is also the intended value. No change made; initialising explicitly would only silence the detector."
+    },
+    {
+      "id": "SL-02",
+      "detector": "missing-zero-check",
+      "impact": "Low",
+      "confidence": "Medium",
+      "file": "contracts/mocks/MockGuard.sol",
+      "lines": [
+        9,
+        9
+      ],
+      "summary": "MockGuard.constructor(address).denied (contracts/mocks/MockGuard.sol#9) lacks a zero-check on :",
+      "verdict": "TRUE, accepted (mock)",
+      "disposition": "MockGuard(denied=address(0)) just means no real target is denied. Lab mock deployed only by tests; no value at risk."
+    },
+    {
+      "id": "SL-03",
+      "detector": "calls-loop",
+      "impact": "Low",
+      "confidence": "Medium",
+      "file": "contracts/TestBatch.sol",
+      "lines": [
+        62,
+        69
+      ],
+      "summary": "TestBatch._atomic(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#62-69) has external calls inside a loop: ok = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#65)",
+      "verdict": "TRUE, by design",
+      "disposition": "TestBatch exists to model per-operation external calls in a loop. Unbounded `ops.length` can run out of gas (DoS of the caller's own batch); the off-chain policy caps batches at 25 (maxBatchSize). Not for production."
+    },
+    {
+      "id": "SL-04",
+      "detector": "calls-loop",
+      "impact": "Low",
+      "confidence": "Medium",
+      "file": "contracts/TestBatch.sol",
+      "lines": [
+        71,
+        82
+      ],
+      "summary": "TestBatch._independent(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#71-82) has external calls inside a loop: r = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#74-",
+      "verdict": "TRUE, by design",
+      "disposition": "TestBatch exists to model per-operation external calls in a loop. Unbounded `ops.length` can run out of gas (DoS of the caller's own batch); the off-chain policy caps batches at 25 (maxBatchSize). Not for production."
+    },
+    {
+      "id": "SL-05",
+      "detector": "calls-loop",
+      "impact": "Low",
+      "confidence": "Medium",
+      "file": "contracts/TestBatch.sol",
+      "lines": [
+        62,
+        69
+      ],
+      "summary": "TestBatch._atomic(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#62-69) has external calls inside a loop: ok = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#65)",
+      "verdict": "TRUE, by design",
+      "disposition": "TestBatch exists to model per-operation external calls in a loop. Unbounded `ops.length` can run out of gas (DoS of the caller's own batch); the off-chain policy caps batches at 25 (maxBatchSize). Not for production."
+    },
+    {
+      "id": "SL-06",
+      "detector": "calls-loop",
+      "impact": "Low",
+      "confidence": "Medium",
+      "file": "contracts/TestBatch.sol",
+      "lines": [
+        71,
+        82
+      ],
+      "summary": "TestBatch._independent(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#71-82) has external calls inside a loop: r = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#74-",
+      "verdict": "TRUE, by design",
+      "disposition": "TestBatch exists to model per-operation external calls in a loop. Unbounded `ops.length` can run out of gas (DoS of the caller's own batch); the off-chain policy caps batches at 25 (maxBatchSize). Not for production."
+    },
+    {
+      "id": "SL-07",
+      "detector": "reentrancy-events",
+      "impact": "Low",
+      "confidence": "Medium",
+      "file": "contracts/TestBatch.sol",
+      "lines": [
+        62,
+        69
+      ],
+      "summary": "Reentrancy in TestBatch._atomic(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#62-69):",
+      "verdict": "TRUE, low impact, accepted",
+      "disposition": "Events are emitted after the external transferFrom; a malicious token could re-enter and reorder logs. No state variable is written after the call and funds are pulled only from msg.sender. The token is fixed (immutable) at deployment to the lab token."
+    },
+    {
+      "id": "SL-08",
+      "detector": "reentrancy-events",
+      "impact": "Low",
+      "confidence": "Medium",
+      "file": "contracts/TestBatch.sol",
+      "lines": [
+        71,
+        82
+      ],
+      "summary": "Reentrancy in TestBatch._independent(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#71-82):",
+      "verdict": "TRUE, low impact, accepted",
+      "disposition": "Events are emitted after the external transferFrom; a malicious token could re-enter and reorder logs. No state variable is written after the call and funds are pulled only from msg.sender. The token is fixed (immutable) at deployment to the lab token."
+    },
+    {
+      "id": "SL-09",
+      "detector": "assembly",
+      "impact": "Informational",
+      "confidence": "High",
+      "file": "contracts/mocks/DelegateWriter.sol",
+      "lines": [
+        7,
+        11
+      ],
+      "summary": "DelegateWriter.overwriteSlot0(address) (contracts/mocks/DelegateWriter.sol#7-11) uses assembly",
+      "verdict": "TRUE, intentional",
+      "disposition": "DelegateWriter deliberately overwrites storage slot 0 (the Safe proxy's singleton pointer) when DELEGATECALLed, to demonstrate the DELEGATECALL risk (TEST-010)."
+    },
+    {
+      "id": "SL-10",
+      "detector": "constable-states",
+      "impact": "Optimization",
+      "confidence": "High",
+      "file": "contracts/mocks/MockGuard.sol",
+      "lines": [
+        7,
+        7
+      ],
+      "summary": "MockGuard.blockDelegate (contracts/mocks/MockGuard.sol#7) should be constant ",
+      "verdict": "TRUE, optimisation only",
+      "disposition": "MockGuard.blockDelegate could be constant. Mock; no security impact. Not changed."
+    },
+    {
+      "id": "SL-11",
+      "detector": "immutable-states",
+      "impact": "Optimization",
+      "confidence": "High",
+      "file": "contracts/mocks/MockGuard.sol",
+      "lines": [
+        6,
+        6
+      ],
+      "summary": "MockGuard.deniedTarget (contracts/mocks/MockGuard.sol#6) should be immutable ",
+      "verdict": "TRUE, optimisation only",
+      "disposition": "MockGuard.deniedTarget could be immutable. Mock; no security impact. Not changed."
+    }
+  ]
+}

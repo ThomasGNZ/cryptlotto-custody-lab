@@ -146,7 +146,7 @@ add("gitignore", "INFO", "secret-like paths are ignored");
   if (/eth_send|sendTransaction|executeTransaction|eth_sign|personal_|\.deploy\(|anvil_/.test(pre.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""))) add("preflight", "CRITICAL", "src/preflight/amoy.ts references a sending/state-changing primitive");
   else add("preflight", "INFO", "src/preflight/amoy.ts references no sending primitive (comments excluded)");
   // 10. gitignore covers the key directory
-  for (const probe of [".lab-keys/x", ".lab-keys/80002/owner-1.json", ".lab-keys/80002/manifest.json"]) {
+  for (const probe of [".lab-keys/x", ".lab-keys/80002/owner-1.json", ".lab-keys/80002/manifest.json", "keystore.json", "keystore-owner1.json", "UTC--2026-12-01T00-00-00.000Z--abc", "wallet.json", "id_rsa"]) {
     if (sh("git", ["check-ignore", "-q", probe]).status !== 0) add("gitignore", "CRITICAL", `${probe} is NOT ignored`);
   }
   if (sh("git", ["ls-files", ".lab-keys"]).stdout.trim()) add("keys", "CRITICAL", "files under .lab-keys/ are tracked");

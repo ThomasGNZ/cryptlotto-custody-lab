@@ -1,15 +1,18 @@
 # Execution Status
 
-Updated 2026-12-01 (Phase 3 second pass). Counts below are the **current** ones; older per-phase counts are in git history and in each phase report. Everything runs on a local anvil with software lab keys. **Nothing has been deployed or sent on Polygon Amoy; no hardware device has been validated.**
+Updated 2026-12-01 (Phase 3.5 audit; see docs/PHASE_3_5_EXECUTION_STATUS.md). Counts below are the **current** ones; older per-phase counts are in git history and in each phase report. Everything runs on a local anvil with software lab keys. **Nothing has been deployed or sent on Polygon Amoy; no hardware device has been validated.**
 
 ## Current results (reproducible; see docs/PHASE_3_SECURITY_HARDENING_REPORT.md, section 8)
 | Check | Result |
 |---|---|
 | forge build / forge test | OK / **17 passed** |
 | npm run typecheck | OK |
-| npm run test:report (all vitest) | **224 passed, 0 failed** in 26 files |
+| npm run test:report (all vitest) | **236 passed, 0 failed** in 28 files |
 | npm run test:security | 72 passed |
 | scripts/audit.ts (internal static audit, not external) | 0 critical, 0 warning, 20 info |
+| Slither 0.11.6 | 11 results, none exploitable (1 Medium = justified false positive); Mythril BLOCKED (not installable here) |
+| Full Git history secret scan | 0 real secrets (docs/SECRET_HISTORY_AUDIT.md) |
+| Windows TTY manual test | NOT TESTED (operator must run it) |
 | Evidence records (CUS-002) | 17: 15 PASS, 2 NOT TESTED (TEST-015 and TEST-018 in full); 0 claim hardware |
 | Hardware matrix | 56 entries, **56 NOT TESTED** |
 | Real Amoy preflight (read-only, 0 transactions) | 4 runs: NO-GO (provider 408) then GO, GO, GO 10/10 |
@@ -28,6 +31,8 @@ Updated 2026-12-01 (Phase 3 second pass). Counts below are the **current** ones;
 | Phase 2 audit (2026-11-30) | 11 defects found and fixed (commit `e77432a`): docs/PHASE_2_AUDIT_REPORT.md. |
 | Phase 3 hardening, first pass (2026-11-30) | Encrypted keystores, fail-closed env/deployer, Amoy read-only preflight (commit `edeab31`). |
 | Phase 3 hardening, second pass (2026-12-01) | Run-time passphrase prompt, owner recovery across processes (all 10 three-of-five subsets), fee-history preflight check, device-owner binding, policy completion (this entrega): 12 more defects/gaps fixed (H-13..H-23). |
+
+| Phase 3.5 audit (2026-12-01) | Slither, history scan, recovery re-audit (threshold/nonce defects fixed), Amoy harness design, fork rehearsal design, manual TTY guide. Not committed yet at the time of writing. |
 
 ## Not done / blocked
 - Polygon Amoy execution: not started; needs your explicit approval, the operator actions (keygen, funding, ack) and an Amoy evidence harness (BLOCKED, not implemented).

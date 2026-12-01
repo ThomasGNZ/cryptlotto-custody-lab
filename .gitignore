@@ -18,3 +18,13 @@ evidence/transactions/*.json
 .DS_Store
 .lab-keys/
 .vitest-raw.json
+# wallet/keystore file names that must never be committed (found by the Phase 3.5 history audit: keystore.json was NOT ignored)
+keystore*.json
+*.keystore.json
+UTC--*
+wallet*.json
+*.wallet
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
