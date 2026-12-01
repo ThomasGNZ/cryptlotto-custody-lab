@@ -42,13 +42,15 @@ Updated 2026-12-01 (Phase 3.5 audit; see docs/PHASE_3_5_EXECUTION_STATUS.md). Co
 - All physical-hardware checks (Keystone 3 Pro, Ledger Flex, Trezor Safe 5/7): NOT TESTED.
 # Fase 3.6 — estado actual (2026-12-01)
 
-Fase 3.6 fue publicada en `645f6f9d025c7f9574b51582704d53fb8adac9fe`. Este bloque registra la verificación post-commit; los cambios de triage que añaden el inventario individual aún no están committeados.
+Fase 3.6 y su triage fueron publicados en `e26b832d39a221f376766ad7911e357f04982e72`. El escaneo descrito abajo corresponde al HEAD completo anterior auditado, `e26b832`.
 
 | Actividad | Estado | Resultado |
 |---|---|---|
 | `npm run typecheck` | **VERIFIED** | Pasa tras cambios de Fase 3.6. |
 | Escáner de historial Git | **VERIFIED** | Reejecutado contra objetos locales; JSON separa secretos confirmados de candidatos hex sin resolver y declara el SHA exacto. Claves hex válidas requieren triage, con falsos positivos. GitHub no accesible: su historia no está cubierta. |
 | Triage post-commit | **VERIFIED** | HEAD exacto `645f6f9d025c7f9574b51582704d53fb8adac9fe`; incluidos `refs/remotes/origin/master` local y confirmación de que HEAD pertenece a refs locales. 135 candidatos clasificados (85 hashes de evidencia, 14 hashes Anvil, 1 event topic, 32 Safe codeHash, 1 constante pública y 2 valores CREATE2); 0 `REVIEW_REQUIRED`, 0 secretos confirmados. |
+| Escaneo final post-commit | **VERIFIED** | `evidence/reports/secret-history-scan.json` ligado al SHA completo `e26b832d39a221f376766ad7911e357f04982e72`; incluye el commit en refs locales, inventario de 135 candidatos y refs locales de seguimiento. |
+| Consulta remota en vivo | **BLOCKED** | Ref local `refs/remotes/origin/master` registrada por separado. `git ls-remote` no resolvió GitHub; no se afirma haber verificado en vivo la ref remota. |
 | Consulta remota GitHub | **BLOCKED** | `git ls-remote` falló por resolución DNS. No representa una consulta exitosa a la ref remota viva. |
 | Slither 0.11.6 | **BLOCKED** | No instalado; wrapper `npm run audit:slither` devuelve 127 porque el spawn falla ENOENT (`process_exit_code: null`). Esto prueba el comportamiento del wrapper aquí, no explica el 127 histórico. Los 11 hallazgos previos son **REPORTED**, no reproducidos. |
 | Pruebas Safe/EIP-712 en Anvil | **BLOCKED** | Vitest no inicia porque falta `anvil` en la ruta esperada. Suites y proceso de recuperación: **NOT TESTED** en esta fase. |

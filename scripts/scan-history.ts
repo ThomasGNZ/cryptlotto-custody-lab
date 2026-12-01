@@ -173,7 +173,8 @@ const msgFindings = /\b(?:0x)?[0-9a-fA-F]{64}\b|BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-
 
 // ---- 4. published files vs .gitignore ----
 const trackedButIgnored = spawnSync("git", ["ls-files", "-ci", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
-const remote = spawnSync("git", ["ls-remote", "--heads", "--tags", "origin"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter(Boolean).map((l) => l.split("\t")[1]);
+const remoteCheck = spawnSync("git", ["ls-remote", "--heads", "--tags", "origin"], { cwd: ROOT, encoding: "utf8" });
+const remote = (remoteCheck.stdout ?? "").split("\n").filter(Boolean).map((l) => l.split("\t")[1]);
 const headTree = git(["ls-tree", "-r", "--name-only", "HEAD"]).split("\n").filter(Boolean);
 const ignoreProbes = [".env", ".env.local", ".lab-keys/80002/owner-1.json", ".lab-keys/80002/manifest.json", "keystore.json", "keystore-owner1.json", "UTC--2026-12-01T00-00-00.000Z--abc", "wallet.json", "mnemonic.txt", "id.key", "id_rsa"]
   .map((p) => ({ path: p, ignored: spawnSync("git", ["check-ignore", "-q", p], { cwd: ROOT }).status === 0 }));
@@ -229,7 +230,9 @@ const report = {
     commits_all_refs: Number(commitCount), objects_total: objs.length, blobs_total: blobs.length,
     blobs_scanned_as_text: texts.size, skipped_binary: skippedBinary, skipped_over_2MiB: skippedBig, bytes_scanned: scannedBytes,
     unreachable_blobs: unreachable, paths_ever_committed: everPaths.size, deleted_paths: deletedPaths.size,
-    commit_messages_scanned: true, remote_refs: remote, remote_tracking_refs_available: remoteTrackingRefs,
+    commit_messages_scanned: true, remote_refs: remote,
+    remote_live_check: { status: remoteCheck.status === 0 ? "VERIFIED" : "BLOCKED", exit_code: remoteCheck.status, error_code: (remoteCheck.error as NodeJS.ErrnoException | undefined)?.code ?? null },
+    remote_tracking_refs_available: remoteTrackingRefs,
     head_commit_in_all_refs: allCommitIds.has(head),
   },
   detectors: ["pem-private-key", "keystore-json", "bip39-phrase (checksum-valid)", "hex64-key-candidate (address cross-reference + public dev keys)", "github/aws/google/slack/openai-like tokens", "jwt", "url-with-credentials", "rpc-url-with-key", "bearer-token", "api-key-assignment", "credential-literal", "sensitive file names"],

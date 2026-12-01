@@ -1,15 +1,15 @@
 # Fase 3.6 — auditoría reproducible y cierre de hallazgos
 
-Fecha: 2026-12-01 · Fase publicada en `645f6f9d025c7f9574b51582704d53fb8adac9fe`. Este informe registra el triage post-commit sobre ese HEAD; el triage/documentación actuales son cambios posteriores aún no commiteados.
+Fecha: 2026-12-01 · Fase 3.6 y triage publicados en `e26b832d39a221f376766ad7911e357f04982e72`. Este cierre registra el escaneo post-commit de ese HEAD completo.
 
 Estados: **VERIFIED** = reproducido en esta fase; **REPORTED** = evidencia previa o afirmación documental; **NOT TESTED** = no ejecutado; **BLOCKED** = impedimento concreto.
 
 ## Resumen
 
 - **VERIFIED:** `npm run typecheck` pasa después de los cambios de Fase 3.6.
-- **VERIFIED:** el escáner post-commit leyó los objetos locales y clasifica individualmente los 135 candidatos HEX. Evidencia en `evidence/reports/secret-history-scan.json`, ligada al SHA completo `645f6f9d025c7f9574b51582704d53fb8adac9fe`; `head_commit_in_all_refs: true` y referencia local `refs/remotes/origin/master` incluida.
+- **VERIFIED:** el escáner post-commit leyó los objetos y commits locales incluyendo el HEAD `e26b832d39a221f376766ad7911e357f04982e72`. La evidencia final está ligada a ese SHA completo; `head_commit_in_all_refs: true`, ocho commits y 318 blobs textuales inventariados, y el inventario de 135 candidatos se conserva.
 - **VERIFIED:** triage: 85 hashes SHA-256 de evidencia; 14 hashes de transacción/bloque en fixture de broadcast Anvil; 1 topic de evento; 32 hashes de bytecode Safe públicos; 1 constante `CONSOLE_ADDR` de forge-std; 2 valores públicos del test CREATE2 (salt/initcode hash). 0 candidatos `REVIEW_REQUIRED`, 0 secretos confirmados.
-- **BLOCKED:** `git ls-remote` no resolvió GitHub. `remote_refs` en vivo está vacío por falta de conexión; la ref local de seguimiento sí apunta a `645f6f9`. No se comprobó una referencia remota más reciente.
+- **BLOCKED:** `git ls-remote` no resolvió GitHub. JSON separa `remote_tracking_refs_available` (referencias locales) de `remote_live_check` y `remote_refs` (consulta en vivo). La ref local de seguimiento apunta a `e26b832`; no se afirma verificación remota en vivo.
 - **BLOCKED:** Slither no está instalado (`python` no importa `slither`, ni existe comando `slither`). Docker no puede conectarse a `dockerDesktopLinuxEngine`; no pude ejecutar un binario Slither ni recuperar el proceso que produjo el código 127 histórico. Se añadió un wrapper que conserva la salida y los códigos, pero su ejecución queda pendiente de disponer de Slither.
 - **BLOCKED:** pruebas Safe 3/5: Vitest inició, pero el setup falló porque `anvil` no está instalado/disponible en `~/.foundry/bin`. No se intentó ningún RPC público ni se desplegó en Amoy.
 - **BLOCKED:** Mythril: Docker daemon inaccesible; no se pudo probar un timeout mayor.
