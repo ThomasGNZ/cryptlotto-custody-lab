@@ -19,7 +19,8 @@
     "keygen": "tsx scripts/keygen.ts",
     "preflight:amoy": "tsx scripts/amoy-preflight.ts",
     "owners:recovery": "tsx scripts/owners-recovery-check.ts",
-    "manual:tty:check": "tsx scripts/check-manual-tty.ts"
+    "manual:tty:check": "tsx scripts/check-manual-tty.ts",
+    "audit:slither": "tsx scripts/run-slither-audit.ts"
   },
   "dependencies": {
     "@safe-global/protocol-kit": "8.0.12",

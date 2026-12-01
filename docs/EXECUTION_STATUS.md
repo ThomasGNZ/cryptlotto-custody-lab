@@ -40,3 +40,15 @@ Updated 2026-12-01 (Phase 3.5 audit; see docs/PHASE_3_5_EXECUTION_STATUS.md). Co
 - Terminal (TTY) prompt on real Windows: NOT TESTED (manual).
 - Document 11: only TEST-003..015, 017, 018 are tracked; TEST-001, 002, 016 and 019+ need the document text.
 - All physical-hardware checks (Keystone 3 Pro, Ledger Flex, Trezor Safe 5/7): NOT TESTED.
+# Fase 3.6 — estado actual (2026-12-01)
+
+| Actividad | Estado | Resultado |
+|---|---|---|
+| `npm run typecheck` | **VERIFIED** | Pasa tras cambios de Fase 3.6. |
+| Escáner de historial Git | **VERIFIED** | Reejecutado contra objetos locales; JSON separa secretos confirmados de candidatos hex sin resolver y declara el SHA exacto. Claves hex válidas requieren triage, con falsos positivos. GitHub no accesible: su historia no está cubierta. |
+| Slither 0.11.6 | **BLOCKED** | No instalado; wrapper `npm run audit:slither` devuelve 127 porque el spawn falla ENOENT (`process_exit_code: null`). Esto prueba el comportamiento del wrapper aquí, no explica el 127 histórico. Los 11 hallazgos previos son **REPORTED**, no reproducidos. |
+| Pruebas Safe/EIP-712 en Anvil | **BLOCKED** | Vitest no inicia porque falta `anvil` en la ruta esperada. Suites y proceso de recuperación: **NOT TESTED** en esta fase. |
+| Mythril con timeout ampliado | **BLOCKED** | Docker daemon inaccesible. Los análisis previos de TestToken y TestBatch terminaron por timeout y no son exhaustivos (**REPORTED**). |
+| Amoy, mainnet, hardware | **NOT TESTED** | No se realizaron conexiones ni operaciones. La fase siguiente no está autorizada. |
+
+Informe completo: `docs/PHASE_3_6_AUDIT_REPORT.md`.

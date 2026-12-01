@@ -18,7 +18,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const git = (args: string[], max = 512 * 1024 * 1024) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: max });
 const fp = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 10);
 
-type Class = "PUBLIC_DEV_KEY" | "TEST_VECTOR" | "THROWAWAY_TEST_CREDENTIAL" | "HASH_OR_NON_KEY" | "THIRD_PARTY_PUBLIC_CONSTANT" | "NOT_A_CREDENTIAL" | "LOCAL_AUDIT_PROBE" | "REAL_SECRET_SUSPECTED" | "REVIEW";
+type Class = "PUBLIC_DEV_KEY" | "TEST_VECTOR" | "THROWAWAY_TEST_CREDENTIAL" | "HEX_PRIVATE_KEY_CANDIDATE" | "HASH_OR_NON_KEY" | "THIRD_PARTY_PUBLIC_CONSTANT" | "NOT_A_CREDENTIAL" | "LOCAL_AUDIT_PROBE" | "REAL_SECRET_SUSPECTED" | "REVIEW";
 interface Finding { blob: string; detector: string; class: Class; path: string; commits: string[]; line: number; fingerprint: string; note: string }
 
 // ---- 1. enumerate objects, paths and the commits that introduced each blob ----
@@ -109,8 +109,10 @@ for (const [sha, t] of texts) {
     let addr: string | null = null;
     try { addr = new Wallet(m.startsWith("0x") ? m : "0x" + m).address.toLowerCase(); } catch { /* not a valid scalar */ }
     if (addr && known.has(addr)) add(sha, "hex64-key-candidate", "PUBLIC_DEV_KEY", idx, m, "PUBLIC Anvil/Hardhat development key (published everywhere; not a secret)");
-    else if (addr && addresses.has(addr)) add(sha, "hex64-key-candidate", "REAL_SECRET_SUSPECTED", idx, m, "its derived address is referenced elsewhere in history");
-    else add(sha, "hex64-key-candidate", "HASH_OR_NON_KEY", idx, m, "valid 32-byte value whose address appears nowhere: tx hash / digest / code hash");
+    // Any valid secp256k1 scalar is treated as a secret candidate even if its address is never mentioned.
+    // This intentionally creates false positives for hashes/digests; reviewers can triage by fingerprint without exposing the value.
+    else if (addr) add(sha, "hex64-key-candidate", "HEX_PRIVATE_KEY_CANDIDATE", idx, m, "valid secp256k1 private-key scalar; address cross-reference is not required");
+    else add(sha, "hex64-key-candidate", "HASH_OR_NON_KEY", idx, m, "32-byte value is not a valid secp256k1 scalar");
   }
   // credentials and tokens
   const CRED: [string, RegExp][] = [
@@ -187,7 +189,7 @@ const compact = (c: Class) => {
   }
   return [...g.values()].map((e) => ({ detector: e.detector, path: e.path, occurrences: e.count, commits: [...e.commits], first_lines: e.lines.slice(0, 5), distinct_fingerprints: e.fingerprints.size, note: e.note }));
 };
-const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW");
+const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW" || f.class === "HEX_PRIVATE_KEY_CANDIDATE");
 const report = {
   project: "CryptLotto Custody Lab",
   kind: "git-history-secret-scan",
@@ -203,13 +205,16 @@ const report = {
   secrets_printed: false,
   totals_by_class: byClass,
   totals_by_detector: byDetector,
-  real_finding_count: real.length,
-  verdict: real.length ? "REAL_SECRET_SUSPECTED: stop, rotate/revoke (see docs/SECRET_HISTORY_AUDIT.md)" : "no real secret found in the scanned history",
+  confirmed_secret_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED").length,
+  unresolved_hex_key_candidate_count: findings.filter((f) => f.class === "HEX_PRIVATE_KEY_CANDIDATE").length,
+  review_finding_count: findings.filter((f) => f.class === "REVIEW").length,
+  real_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW").length,
+  verdict: real.length ? "REVIEW_REQUIRED: secret or valid-key candidates found; values withheld" : "no secret or valid-key candidate found in the scanned history",
   findings_public_dev_keys: compact("PUBLIC_DEV_KEY"),
   findings_test_vectors: compact("TEST_VECTOR"),
   findings_throwaway_test_credentials: compact("THROWAWAY_TEST_CREDENTIAL"),
   findings_hash_or_non_key_summary: (() => { const m = new Map<string, number>(); for (const f of findings.filter((x) => x.class === "HASH_OR_NON_KEY")) m.set(f.path, (m.get(f.path) ?? 0) + 1); return [...m].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count); })(),
-  findings_needing_review: compact("REAL_SECRET_SUSPECTED").concat(compact("REVIEW")),
+  findings_needing_review: compact("REAL_SECRET_SUSPECTED").concat(compact("REVIEW"), compact("HEX_PRIVATE_KEY_CANDIDATE")),
   findings_third_party_public_constants: compact("THIRD_PARTY_PUBLIC_CONSTANT"),
   findings_not_a_credential: compact("NOT_A_CREDENTIAL"),
   findings_local_audit_probes: compact("LOCAL_AUDIT_PROBE"),
@@ -234,5 +239,5 @@ mkdirSync(resolve(ROOT, "evidence/reports"), { recursive: true });
 // `--out <path>` writes elsewhere (e.g. a verification run that must not dirty the working tree)
 const outArg = process.argv.indexOf("--out");
 writeFileSync(outArg >= 0 ? resolve(process.argv[outArg + 1]) : resolve(ROOT, "evidence/reports/secret-history-scan.json"), JSON.stringify(report, null, 2));
-console.log(JSON.stringify({ coverage: report.coverage, totals_by_class: byClass, real_finding_count: real.length, sensitive_file_names: sensitiveNames.length, tracked_but_ignored: trackedButIgnored.length, verdict: report.verdict }, null, 2));
-process.exit(real.length ? 1 : 0);
+console.log(JSON.stringify({ coverage: report.coverage, confirmed_secret_finding_count: report.confirmed_secret_finding_count, unresolved_hex_key_candidate_count: report.unresolved_hex_key_candidate_count, review_finding_count: report.review_finding_count, sensitive_file_names: sensitiveNames.length, tracked_but_ignored: trackedButIgnored.length, verdict: report.verdict }, null, 2));
+  process.exit(real.length ? 1 : 0);

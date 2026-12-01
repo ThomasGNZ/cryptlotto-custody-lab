@@ -1,5 +1,13 @@
 # Auditoría de secretos en el historial de Git
 
+## Fase 3.6 — escaneo actualizado
+
+**VERIFIED:** el escáner se amplió para clasificar cualquier escalar secp256k1 hexadecimal válido como `HEX_PRIVATE_KEY_CANDIDATE`, sin depender de una dirección asociada. La evidencia versionada `evidence/reports/secret-history-scan.json` debe leerse junto con su campo `head`; el resultado actual cubre objetos locales y registra ese SHA exacto. Los candidatos encontrados no se consideran secretos confirmados: requieren triage.
+
+**Limitación deliberada:** hashes y digests pueden ser escalares válidos. Producen falsos positivos y el proceso termina con código 1 mientras haya candidatos, para impedir que claves genuinas sin dirección acompañante se clasifiquen como hashes. El JSON separa `confirmed_secret_finding_count` de `unresolved_hex_key_candidate_count`. No se muestran valores; solo fingerprints truncados.
+
+**NOT TESTED:** no se verificó GitHub ni clones/forks. **BLOCKED:** la conexión remota no estuvo disponible. Véase `PHASE_3_6_AUDIT_REPORT.md` para cobertura, otras limitaciones y resultado de herramientas.
+
 Fecha: 2026-12-01 · Repositorio: `cryptlotto-custody-lab` · HEAD analizado: `6f9df9a` (re-escaneo posterior al commit; el primer escaneo se hizo sobre `47a2b5b` + staging) · Herramienta: `scripts/scan-history.ts` (solo lectura) → `evidence/reports/secret-history-scan.json`.
 
 > Revisión interna con una herramienta propia, **no una auditoría externa**. **No se imprimió ni se guardó ningún valor secreto**: el informe contiene solo detector, ruta, commit corto, número de línea y una huella SHA-256 de 10 caracteres. No se encontró ninguna clave real, así que **no hubo que detenerse ni rotar nada** (el procedimiento de contingencia está en la sección 7).

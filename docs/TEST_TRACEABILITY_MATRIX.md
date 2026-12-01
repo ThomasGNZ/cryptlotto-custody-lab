@@ -333,3 +333,13 @@ Fuente: `evidence/reports/vitest-results.json` (generado 2026-12-01T18:18:57.624
 - `amoy-preflight-2026-11-30T19-38-58-236Z.json`: **GO** (9/9 checks PASS; fallidos: ninguno; transacciones enviadas: 0; proveedores: polygon-amoy-bor-rpc.publicnode.com + polygon-amoy.drpc.org).
 - `amoy-preflight-2026-11-30T19-52-07-883Z.json`: **GO** (9/9 checks PASS; fallidos: ninguno; transacciones enviadas: 0; proveedores: polygon-amoy-bor-rpc.publicnode.com + polygon-amoy.gateway.tenderly.co).
 - `amoy-preflight-2026-12-01T17-23-47-051Z.json`: **GO** (10/10 checks PASS; fallidos: ninguno; transacciones enviadas: 0; proveedores: polygon-amoy-bor-rpc.publicnode.com + polygon-amoy.gateway.tenderly.co).
+# Fase 3.6 — reproducibilidad y ejecución actual
+
+| Área | Estado | Evidencia / limitación |
+|---|---|---|
+| Safe cinco owners / threshold 3 / 10 subconjuntos / owners on-chain / nonce / EIP-712 | **REPORTED** en ejecuciones previas; **BLOCKED** al reproducir | `npx vitest run tests/audit/p9-recovery-independent.test.ts tests/security/owners-recovery.test.ts tests/eip712/safeTx.test.ts` no inició: `anvil` no está disponible en `~/.foundry/bin`; la configuración levanta Anvil en `globalSetup`. No se usó RPC público. |
+| Recuperación entre procesos | **REPORTED** | Las pruebas existentes incluyen keygen, proceso nuevo de recuperación y un `--execute` solo local. No ejecutado en Fase 3.6 por falta de Anvil. |
+| Slither | **BLOCKED** | `npm run audit:slither` conserva stdout/stderr y códigos. En este host `spawnSync slither` falla `ENOENT`; proceso `null`, wrapper 127. No es evidencia del origen del 127 histórico ni de los 11 resultados. |
+| Escáner de secretos | **VERIFIED** | Ejecutado sobre objetos locales; evidencia asociada al campo `head` de `secret-history-scan.json`. Escalares secp256k1 válidos siempre requieren triage; posibles falsos positivos por hashes. |
+| Mythril con timeout ampliado | **BLOCKED** | No disponible por daemon Docker inaccesible. No declarar exhaustivo TestToken/TestBatch hasta terminar análisis sin timeout. |
+| TypeScript | **VERIFIED** | `npm run typecheck` pasó después de los cambios. |

@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-12-01T19:44:05.587Z",
+  "head": "98437c5d2f1fc2de1b868b831e5b4e278bb48e40",
+  "executable": "slither",
+  "argv": [
+    ".",
+    "--filter-paths",
+    "node_modules|lib/|test/|script/",
+    "--json",
+    "evidence/reports/slither-raw.json"
+  ],
+  "command": "slither . --filter-paths node_modules|lib/|test/|script/ --json evidence/reports/slither-raw.json",
+  "stdout": "",
+  "stderr": "",
+  "process_exit_code": null,
+  "process_signal": null,
+  "spawn_error": {
+    "code": "ENOENT",
+    "message": "spawnSync slither ENOENT"
+  },
+  "wrapper_exit_code": 127,
+  "note": "Wrapper exit is the child exit status; 127 is used only when the executable could not be started (spawn error)."
+}
