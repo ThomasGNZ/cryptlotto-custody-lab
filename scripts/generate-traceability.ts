@@ -94,6 +94,33 @@ if (existsSync(vitestFile)) {
 } else {
   out.push("", "NOT TESTED: no `evidence/reports/vitest-results.json` found; run `npm run test:report`.");
 }
+// ---- Requisitos de la Fase 3 (segunda pasada) -> pruebas que los cubren, con estado calculado de los resultados reales ----
+{
+  const fs = await import("node:fs");
+  const REQS: { id: string; req: string; files: string[]; manual?: string }[] = [
+    { id: "F3-1a", req: "Sin LAB_FUNDER_PRIVATE_KEY en claro; keystores JSON v3 cifrados", files: ["tests/security/keys.test.ts", "tests/security/keygen-runtime.test.ts"] },
+    { id: "F3-1b", req: "Passphrase solicitada en tiempo de ejecución, sin guardarla (archivos, entorno, evidencias)", files: ["tests/security/passphrase-corruption.test.ts"], manual: "El prompt oculto en una terminal real (TTY de Windows) NO se ha probado: solo con flujos simulados." },
+    { id: "F3-1c", req: "Cifrado, descifrado, contraseña incorrecta, corrupción y recuperación entre procesos", files: ["tests/security/keys.test.ts", "tests/security/passphrase-corruption.test.ts", "tests/security/owners-recovery.test.ts"] },
+    { id: "F3-2", req: "Owners: persistencia cifrada, solo direcciones en evidencias, recuperación entre ejecuciones, 3 de 5 tras reiniciar, recuperación incompleta nunca PASS", files: ["tests/security/owners-recovery.test.ts"] },
+    { id: "F3-3", req: "Preflight Amoy: 2 proveedores, chain id, bloque, bytecode, hashes Safe, MCOPY, gas y fee history, abortar ante inconsistencias, sin transacciones", files: ["tests/preflight/amoy-preflight.test.ts"], manual: "Ejecución real contra Amoy: ver sección de preflight real (solo lectura)." },
+    { id: "F3-4", req: "Hardware: expectedAddress obligatorio, dispositivo = propietario esperado, firma no válida solo por coincidir con la dirección del dispositivo", files: ["tests/hardware/adapters.test.ts", "tests/hardware/ownership.test.ts"], manual: "Dispositivos físicos: NOT TESTED (56/56)." },
+    { id: "F3-5", req: "Motor de políticas: allowances, importe cero, batches, CALL/DELEGATECALL, modules y guards", files: ["tests/audit/p3-decoder-hardware-evidence.test.ts", "tests/audit/p6-phase3-regression.test.ts", "tests/audit/p8-policy-completeness.test.ts", "tests/cus002/b-batch-admin.test.ts", "tests/cus002/c-modules-manipulation.test.ts"] },
+    { id: "F3-7", req: "Regresión de red y evidencias", files: ["tests/security/networkGuard.test.ts", "tests/security/rpc-swap.test.ts", "tests/audit/p1-guard.test.ts", "tests/unit/evidence-summary.test.ts", "tests/audit/p7-source-hygiene.test.ts"] },
+  ];
+  out.push("", "## Requisitos de la Fase 3 (segunda pasada) y su estado real", "");
+  if (!existsSync(vitestFile)) out.push("NOT TESTED: falta `evidence/reports/vitest-results.json` (ejecuta `npm run test:report`).");
+  else {
+    const v = JSON.parse(fs.readFileSync(vitestFile, "utf8")) as { tests: { file: string; status: string }[] };
+    out.push("| Req | Requisito | Archivos de prueba | Tests | PASS | FAIL | Estado | Pendiente / manual |", "|---|---|---|---|---|---|---|---|");
+    for (const r of REQS) {
+      const t = v.tests.filter((x) => r.files.includes(x.file));
+      const pass = t.filter((x) => x.status === "PASS").length, fail = t.filter((x) => x.status === "FAIL").length;
+      const missing = r.files.filter((f) => !t.some((x) => x.file === f));
+      const status = missing.length || !t.length ? "NOT TESTED (faltan resultados de " + (missing.join(", ") || "ninguno") + ")" : fail ? "FAIL" : "PASS (automatizado)";
+      out.push(`| ${r.id} | ${r.req} | ${r.files.join("<br>")} | ${t.length} | ${pass} | ${fail} | ${status} | ${r.manual ?? "—"} |`);
+    }
+  }
+}
 // ---- Preflight de Amoy (lectura): resultado real más reciente ----
 {
   const fs = await import("node:fs");

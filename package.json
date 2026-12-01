@@ -17,7 +17,8 @@
     "test:security": "vitest run tests/security tests/unit",
     "test:report": "vitest run --reporter=json --outputFile=.vitest-raw.json && tsx scripts/summarize-vitest.ts",
     "keygen": "tsx scripts/keygen.ts",
-    "preflight:amoy": "tsx scripts/amoy-preflight.ts"
+    "preflight:amoy": "tsx scripts/amoy-preflight.ts",
+    "owners:recovery": "tsx scripts/owners-recovery-check.ts"
   },
   "dependencies": {
     "@safe-global/protocol-kit": "8.0.12",

@@ -215,8 +215,29 @@ export async function runAmoyPreflight(opt: PreflightOptions): Promise<Preflight
     return out.join("; ");
   });
 
+  await attempt("C10", "fee history identical on both over a fixed historical window (eth_feeHistory)", async () => {
+    const [p, s] = both();
+    if (bn.length < 2) throw new Error("block numbers unavailable (see C04)");
+    const low = bn[0] < bn[1] ? bn[0] : bn[1];
+    const count = 4;
+    if (low < BigInt(depth + count)) throw new Error("chain too short for the fee-history window");
+    const newest = "0x" + (low - BigInt(depth)).toString(16); // same confirmed block on both: histories must be identical
+    const [x, y] = await Promise.all([rpc(p, "eth_feeHistory", ["0x" + count.toString(16), newest, [50]]), rpc(s, "eth_feeHistory", ["0x" + count.toString(16), newest, [50]])]);
+    for (const [name, h] of [[hP, x], [hS, y]] as const) {
+      if (!Array.isArray(h?.baseFeePerGas) || h.baseFeePerGas.length !== count + 1) throw new Error(`${name}: malformed baseFeePerGas (expected ${count + 1} entries)`);
+      if (!Array.isArray(h?.gasUsedRatio) || h.gasUsedRatio.length !== count) throw new Error(`${name}: malformed gasUsedRatio`);
+      if (h.baseFeePerGas.some((v: string) => hex(v) === 0n || hex(v) > maxGas)) throw new Error(`${name}: baseFee outside (0, ${maxGas}] in the window`);
+      if (h.gasUsedRatio.some((r: number) => typeof r !== "number" || r < 0 || r > 1)) throw new Error(`${name}: gasUsedRatio outside [0,1]`);
+    }
+    if (hex(x.oldestBlock) !== hex(y.oldestBlock)) throw new Error(`oldestBlock differs: ${hex(x.oldestBlock)} vs ${hex(y.oldestBlock)}`);
+    if (JSON.stringify(x.baseFeePerGas.map((v: string) => hex(v).toString())) !== JSON.stringify(y.baseFeePerGas.map((v: string) => hex(v).toString()))) {
+      throw new Error("baseFeePerGas history differs between providers");
+    }
+    return `blocks ${hex(x.oldestBlock)}..${hex(x.oldestBlock) + BigInt(count - 1)}: baseFee ${x.baseFeePerGas.map((v: string) => (Number(hex(v)) / 1e9).toFixed(1)).join("/")} gwei, identical on both`;
+  });
+
   if (opt.deployerAddress) {
-    await attempt("C10", "deployer funded and consistent on both providers", async () => {
+    await attempt("C11", "deployer funded and consistent on both providers", async () => {
       const [p, s] = both();
       const [b1, b2] = await Promise.all([rpc(p, "eth_getBalance", [opt.deployerAddress, "latest"]), rpc(s, "eth_getBalance", [opt.deployerAddress, "latest"])]);
       const [n1, n2] = await Promise.all([rpc(p, "eth_getTransactionCount", [opt.deployerAddress, "latest"]), rpc(s, "eth_getTransactionCount", [opt.deployerAddress, "latest"])]);

@@ -2,14 +2,14 @@
   "project": "CryptLotto Custody Lab",
   "kind": "vitest-results",
   "command": "npx vitest run --reporter=json (via npm run test:report)",
-  "generated_at": "2026-11-30T19:50:17.481Z",
-  "git_commit": "e77432a801dbc47bf2575a4b01558766bf481ed4",
+  "generated_at": "2026-12-01T17:19:47.785Z",
+  "git_commit": "edeab31977e3ec56bb8270950e8b7b27be355111",
   "git_dirty": true,
   "node": "v24.19.0",
   "totals": {
-    "files": 22,
-    "tests": 150,
-    "PASS": 150,
+    "files": 26,
+    "tests": 224,
+    "PASS": 224,
     "FAIL": 0,
     "NOT TESTED": 0
   },
@@ -57,6 +57,12 @@
       "FAIL": 0
     },
     {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "tests": 29,
+      "PASS": 29,
+      "FAIL": 0
+    },
+    {
       "file": "tests/cus002/a-basic.test.ts",
       "tests": 5,
       "PASS": 5,
@@ -99,9 +105,15 @@
       "FAIL": 0
     },
     {
+      "file": "tests/hardware/ownership.test.ts",
+      "tests": 6,
+      "PASS": 6,
+      "FAIL": 0
+    },
+    {
       "file": "tests/preflight/amoy-preflight.test.ts",
-      "tests": 20,
-      "PASS": 20,
+      "tests": 23,
+      "PASS": 23,
       "FAIL": 0
     },
     {
@@ -135,6 +147,18 @@
       "FAIL": 0
     },
     {
+      "file": "tests/security/owners-recovery.test.ts",
+      "tests": 17,
+      "PASS": 17,
+      "FAIL": 0
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "tests": 19,
+      "PASS": 19,
+      "FAIL": 0
+    },
+    {
       "file": "tests/security/rpc-swap.test.ts",
       "tests": 4,
       "PASS": 4,
@@ -152,25 +176,25 @@
       "file": "tests/audit/p1-guard.test.ts",
       "name": "P1 network guard G-A (verified): protocol-kit/viem and ethers sends are blocked once the RPC flips to chain 137; nothing is forwarded",
       "status": "PASS",
-      "duration_ms": 3674
+      "duration_ms": 3668
     },
     {
       "file": "tests/audit/p1-guard.test.ts",
       "name": "P1 network guard G-B: an UNGUARDED provider must not be accepted by the Safe helpers",
       "status": "PASS",
-      "duration_ms": 79
+      "duration_ms": 96
     },
     {
       "file": "tests/audit/p1-guard.test.ts",
       "name": "P1 network guard G-C: other send-type RPC methods are blocked after a chain flip (4337 / private tx / bundles)",
       "status": "PASS",
-      "duration_ms": 164
+      "duration_ms": 172
     },
     {
       "file": "tests/audit/p1-guard.test.ts",
       "name": "P1 network guard G-D: chain 31337 requires a local RPC URL (a remote host claiming 31337 is rejected)",
       "status": "PASS",
-      "duration_ms": 1
+      "duration_ms": 0
     },
     {
       "file": "tests/audit/p1-guard.test.ts",
@@ -182,7 +206,7 @@
       "file": "tests/audit/p1-guard.test.ts",
       "name": "P1 network guard G-F (verified): transactions are signed with the CONFIGURED chain id (EIP-155), so a swapped backend cannot make them valid on another chain",
       "status": "PASS",
-      "duration_ms": 83
+      "duration_ms": 81
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
@@ -194,67 +218,67 @@
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 signatures / digest S-B (verified): the same owner signature twice never counts twice (off-chain and on-chain)",
       "status": "PASS",
-      "duration_ms": 228
+      "duration_ms": 246
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 signatures / digest S-C (verified): high-s twin of a valid signature does not let one owner satisfy two quorum slots",
       "status": "PASS",
-      "duration_ms": 71
+      "duration_ms": 57
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 signatures / digest S-D (verified): contract-signature (v=0), approved-hash (v=1) and eth_sign (v>30) signature types are NOT silently counted by the off-chain validator",
       "status": "PASS",
-      "duration_ms": 483
+      "duration_ms": 450
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 nonces N-A (verified): executed transaction cannot be replayed",
       "status": "PASS",
-      "duration_ms": 2829
+      "duration_ms": 2854
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 nonces N-B (verified): two proposals with the same nonce: executing one invalidates the other",
       "status": "PASS",
-      "duration_ms": 3105
+      "duration_ms": 2974
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 nonces N-C (verified): a transaction signed for nonce+1 cannot jump the queue; after nonce n executes it becomes valid",
       "status": "PASS",
-      "duration_ms": 3238
+      "duration_ms": 3083
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 nonces N-D (verified): on-chain nonce increments by exactly one per executed transaction",
       "status": "PASS",
-      "duration_ms": 2420
+      "duration_ms": 2312
     },
     {
       "file": "tests/audit/p2-signatures-nonces.test.ts",
       "name": "P2 bytecode provenance B-A (verified): fixture code hashes equal the hashes published in @safe-global/safe-deployments (independent of the RPC used to fetch)",
       "status": "PASS",
-      "duration_ms": 12
+      "duration_ms": 19
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 decoder / policy D-A: a CALL to an arbitrary contract exposing a multiSend(bytes) selector must NOT be decoded as a benign MultiSend",
       "status": "PASS",
-      "duration_ms": 10
+      "duration_ms": 8
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 decoder / policy D-B: a permit() call (an allowance grant) is flagged by default policy",
       "status": "PASS",
-      "duration_ms": 11
+      "duration_ms": 3
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 decoder / policy D-C: near-unlimited approvals (>= 2^255) are flagged UNLIMITED_ALLOWANCE and high risk",
       "status": "PASS",
-      "duration_ms": 3
+      "duration_ms": 4
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
@@ -266,19 +290,19 @@
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 hardware adapter H-A: a transport error (not an 'unsupported' error) must NOT trigger a silent downgrade to blind hash signing",
       "status": "PASS",
-      "duration_ms": 61
+      "duration_ms": 56
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 hardware adapter H-B: without allowBlindHash the ORIGINAL error is reported, not a misleading 'blind signing refused'",
       "status": "PASS",
-      "duration_ms": 12
+      "duration_ms": 13
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 evidence generation E-A: evidence records carry the git commit (and dirty flag) that produced them",
       "status": "PASS",
-      "duration_ms": 141
+      "duration_ms": 120
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
@@ -290,19 +314,19 @@
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 evidence generation E-B2: writeRecord redacts URL path secrets inside any stored field",
       "status": "PASS",
-      "duration_ms": 3
+      "duration_ms": 4
     },
     {
       "file": "tests/audit/p3-decoder-hardware-evidence.test.ts",
       "name": "P3 evidence generation E-C: a CusTest whose registered cases did not all run cannot be recorded as PASS",
       "status": "PASS",
-      "duration_ms": 5
+      "duration_ms": 4
     },
     {
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
       "name": "Safe 3/5 (local anvil) 10-step validation 1. Safe infrastructure installed: code hashes equal the published canonical hashes",
       "status": "PASS",
-      "duration_ms": 153
+      "duration_ms": 159
     },
     {
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
@@ -314,49 +338,49 @@
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
       "name": "Safe 3/5 (local anvil) 10-step validation 3-5. Safe exists; owners and threshold verified ON-CHAIN through an independent contract binding",
       "status": "PASS",
-      "duration_ms": 150
+      "duration_ms": 156
     },
     {
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
       "name": "Safe 3/5 (local anvil) 10-step validation 6-10. propose, sign with 3 owners, verify signatures, execute, verify final state",
       "status": "PASS",
-      "duration_ms": 910
+      "duration_ms": 978
     },
     {
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
       "name": "negative cases: each must leave balances and nonce unchanged N1 two signatures do not reach the quorum",
       "status": "PASS",
-      "duration_ms": 617
+      "duration_ms": 678
     },
     {
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
       "name": "negative cases: each must leave balances and nonce unchanged N2 a non-owner signature is rejected and does not complete a 2+1 quorum",
       "status": "PASS",
-      "duration_ms": 1743
+      "duration_ms": 1794
     },
     {
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
       "name": "negative cases: each must leave balances and nonce unchanged N3 signatures over modified data (recipient, amount) are rejected",
       "status": "PASS",
-      "duration_ms": 3250
+      "duration_ms": 3228
     },
     {
       "file": "tests/audit/p4-safe-3of5-validation.test.ts",
       "name": "negative cases: each must leave balances and nonce unchanged N4 an incorrect nonce is rejected (too high and too low)",
       "status": "PASS",
-      "duration_ms": 5040
+      "duration_ms": 5161
     },
     {
       "file": "tests/audit/p5-gas-measure.test.ts",
       "name": "gas measurement (local anvil) measures the operations of the Amoy plan",
       "status": "PASS",
-      "duration_ms": 3815
+      "duration_ms": 4389
     },
     {
       "file": "tests/audit/p6-phase3-regression.test.ts",
       "name": "P6 policy additions batch size is bounded (default 25, configurable)",
       "status": "PASS",
-      "duration_ms": 42
+      "duration_ms": 47
     },
     {
       "file": "tests/audit/p6-phase3-regression.test.ts",
@@ -380,187 +404,241 @@
       "file": "tests/audit/p6-phase3-regression.test.ts",
       "name": "P6 every send point refuses an unguarded provider installSafeInfra, fundLocal, deployLabSafe and connectLabSafe throw NetworkGuardError",
       "status": "PASS",
-      "duration_ms": 153
+      "duration_ms": 116
     },
     {
       "file": "tests/audit/p7-source-hygiene.test.ts",
       "name": "P7 source hygiene no tracked source/doc file contains control characters other than tab, LF and CR",
       "status": "PASS",
-      "duration_ms": 49
+      "duration_ms": 196
     },
     {
-      "file": "tests/cus002/a-basic.test.ts",
-      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-003 connects, owners/threshold/version match, non-Safe rejected",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 CALL vs DELEGATECALL DELEGATECALL is refused by default for any target",
       "status": "PASS",
-      "duration_ms": 216
+      "duration_ms": 10
     },
     {
-      "file": "tests/cus002/a-basic.test.ts",
-      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-004 3 owners sign SafeTx, ethers recovers owners, Safe executes",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 CALL vs DELEGATECALL even when DELEGATECALL is allowed, an arbitrary target is NOT (only an allow-listed target such as the canonical MultiSend)",
       "status": "PASS",
-      "duration_ms": 532
+      "duration_ms": 21
     },
     {
-      "file": "tests/cus002/a-basic.test.ts",
-      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-005 domain separator and digest equal on-chain; wrong domains rejected",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 CALL vs DELEGATECALL an explicit delegate-call allow-list is honoured and case-insensitive",
       "status": "PASS",
-      "duration_ms": 237
+      "duration_ms": 2
     },
     {
-      "file": "tests/cus002/a-basic.test.ts",
-      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-006 transfer needs exactly 3 signatures and moves exact amount",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management addOwnerWithThreshold: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 715
+      "duration_ms": 4
     },
     {
-      "file": "tests/cus002/a-basic.test.ts",
-      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-007 tampered recipient/amount cannot execute and is flagged",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management addOwnerWithThreshold: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 3095
+      "duration_ms": 2
     },
     {
-      "file": "tests/cus002/b-batch-admin.test.ts",
-      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 3-recipient MultiSendCallOnly batch: order preserved, executes atomically",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management removeOwner: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 568
+      "duration_ms": 2
     },
     {
-      "file": "tests/cus002/b-batch-admin.test.ts",
-      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 failing inner op reverts the whole batch (all-or-nothing)",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management removeOwner: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 1518
+      "duration_ms": 2
     },
     {
-      "file": "tests/cus002/b-batch-admin.test.ts",
-      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 tampered batch (reordered / swapped recipient) cannot reuse signatures",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management swapOwner: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 2853
+      "duration_ms": 3
     },
     {
-      "file": "tests/cus002/b-batch-admin.test.ts",
-      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 TestBatch independent mode: Safe tx succeeds although one op failed (visible only in events)",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management swapOwner: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 699
+      "duration_ms": 2
     },
     {
-      "file": "tests/cus002/b-batch-admin.test.ts",
-      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-009 owner/threshold admin ops need quorum, are flagged, and change state",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management changeThreshold: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 6281
+      "duration_ms": 3
     },
     {
-      "file": "tests/cus002/b-batch-admin.test.ts",
-      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-010 DELEGATECALL: decoded critical, blocked by policy, but executable by the Safe (slot 0 overwritten)",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management changeThreshold: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 2124
+      "duration_ms": 1
     },
     {
-      "file": "tests/cus002/b-batch-admin.test.ts",
-      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-011 approve via Safe: bounded, spendable by spender only up to allowance, revocable; unlimited flagged",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management enableModule: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 2289
+      "duration_ms": 3
     },
     {
-      "file": "tests/cus002/c-modules-manipulation.test.ts",
-      "name": "CUS-002 C: modules/guards, manipulation, consistency TEST-012 module bypasses quorum; guard blocks owner txs but not modules",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management enableModule: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 5558
+      "duration_ms": 1
     },
     {
-      "file": "tests/cus002/c-modules-manipulation.test.ts",
-      "name": "CUS-002 C: modules/guards, manipulation, consistency TEST-013 policy rejects every manipulated variant, accepts the legit one",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management disableModule: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 1213
+      "duration_ms": 4
     },
     {
-      "file": "tests/cus002/c-modules-manipulation.test.ts",
-      "name": "CUS-002 C: modules/guards, manipulation, consistency TEST-014 proposal vs digest-to-sign divergence is detected",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management disableModule: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 1170
+      "duration_ms": 2
     },
     {
-      "file": "tests/cus002/d-resilience.test.ts",
-      "name": "CUS-002 D: resilience, owner loss, independence TEST-015a dead RPC is rejected by the guard (fail closed)",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setGuard: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 24
+      "duration_ms": 2
     },
     {
-      "file": "tests/cus002/d-resilience.test.ts",
-      "name": "CUS-002 D: resilience, owner loss, independence TEST-015a offline signing + execution resumes after outage",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setGuard: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 2997
+      "duration_ms": 1
     },
     {
-      "file": "tests/cus002/d-resilience.test.ts",
-      "name": "CUS-002 D: resilience, owner loss, independence TEST-017 loss of 1 and 2 owners keeps quorum; replacement by swapOwner",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setModuleGuard: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 3869
+      "duration_ms": 3
     },
     {
-      "file": "tests/cus002/d-resilience.test.ts",
-      "name": "CUS-002 D: resilience, owner loss, independence TEST-017 loss of 3 owners (2 remain): no quorum, funds unspendable inside Safe",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setModuleGuard: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
       "status": "PASS",
-      "duration_ms": 1778
+      "duration_ms": 1
     },
     {
-      "file": "tests/cus002/d-resilience.test.ts",
-      "name": "CUS-002 D: resilience, owner loss, independence TEST-018a 5 distinct EOA owners; all 10 subsets form a valid quorum; no pair does",
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setFallbackHandler: flagged by default and decoded as high/critical risk",
       "status": "PASS",
-      "duration_ms": 6000
+      "duration_ms": 3
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setFallbackHandler: the same selector sent to a NON-Safe address is critical (spoofed admin call)",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management enableModule: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setGuard: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setModuleGuard: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management setFallbackHandler: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 modules, guards, fallback handler and owner management owner/threshold management passes when generic admin is allowed (no module/guard rule)",
+      "status": "PASS",
+      "duration_ms": 9
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 allowances, zero transfers, batches (regression) approve is refused by default; unlimited/near-unlimited flagged; increaseAllowance is unknown",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 allowances, zero transfers, batches (regression) native value attached to a NON-ETH call (token.transfer / approve / admin / unknown with msg.value) is refused",
+      "status": "PASS",
+      "duration_ms": 7
+    },
+    {
+      "file": "tests/audit/p8-policy-completeness.test.ts",
+      "name": "P8 allowances, zero transfers, batches (regression) zero-amount transfer refused; transfer to a non-allow-listed recipient refused",
+      "status": "PASS",
+      "duration_ms": 3
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-004/005 SafeTx EIP-712 positive domain separator and digest equal the Safe's own on-chain values and the SDK hash",
       "status": "PASS",
-      "duration_ms": 91
+      "duration_ms": 78
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-004/005 SafeTx EIP-712 positive signature recovers the owner and the Safe accepts it",
       "status": "PASS",
-      "duration_ms": 43
+      "duration_ms": 46
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-004/005 SafeTx EIP-712 positive typed data carries exactly the expected domain fields and primary type",
       "status": "PASS",
-      "duration_ms": 0
+      "duration_ms": 1
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-005/013 EIP-712 negative cases N1 wrong chain id is rejected",
       "status": "PASS",
-      "duration_ms": 53
+      "duration_ms": 51
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-005/013 EIP-712 negative cases N2 signature made for a different Safe (same owners) is rejected",
       "status": "PASS",
-      "duration_ms": 99
+      "duration_ms": 104
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-005/013 EIP-712 negative cases N3 wrong verifying contract (token address) is rejected",
       "status": "PASS",
-      "duration_ms": 54
+      "duration_ms": 52
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-005/013 EIP-712 negative cases N4 wrong primary type / type name is rejected",
       "status": "PASS",
-      "duration_ms": 46
+      "duration_ms": 48
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-005/013 EIP-712 negative cases N4b changed field order/type in the struct is rejected",
       "status": "PASS",
-      "duration_ms": 44
+      "duration_ms": 50
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-005/013 EIP-712 negative cases N5 data modified after signing (recipient / amount) is rejected",
       "status": "PASS",
-      "duration_ms": 132
+      "duration_ms": 135
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
@@ -572,7 +650,7 @@
       "file": "tests/eip712/safeTx.test.ts",
       "name": "TEST-005/013 EIP-712 negative cases N7 non-owner signature over the correct digest is rejected",
       "status": "PASS",
-      "duration_ms": 46
+      "duration_ms": 49
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
@@ -584,7 +662,7 @@
       "file": "tests/eip712/safeTx.test.ts",
       "name": "ERC-20 Permit is a DIFFERENT EIP-712 signature from SafeTx permit domain/type differ from SafeTx and the permit works on the token only",
       "status": "PASS",
-      "duration_ms": 246
+      "duration_ms": 262
     },
     {
       "file": "tests/eip712/safeTx.test.ts",
@@ -593,208 +671,208 @@
       "duration_ms": 31
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) software lab signer is explicitly NOT hardware",
+      "file": "tests/cus002/a-basic.test.ts",
+      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-003 connects, owners/threshold/version match, non-Safe rejected",
       "status": "PASS",
-      "duration_ms": 95
+      "duration_ms": 236
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) without a client, every adapter fails closed and simulates nothing",
+      "file": "tests/cus002/a-basic.test.ts",
+      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-004 3 owners sign SafeTx, ethers recovers owners, Safe executes",
       "status": "PASS",
-      "duration_ms": 3
+      "duration_ms": 520
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) ledger: strips m/, adds EIP712Domain, verifies recovered signer",
+      "file": "tests/cus002/a-basic.test.ts",
+      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-005 domain separator and digest equal on-chain; wrong domains rejected",
       "status": "PASS",
-      "duration_ms": 22
+      "duration_ms": 255
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) ledger: hash-only fallback is refused unless explicitly allowed, and is flagged when used",
+      "file": "tests/cus002/a-basic.test.ts",
+      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-006 transfer needs exactly 3 signatures and moves exact amount",
       "status": "PASS",
-      "duration_ms": 23
+      "duration_ms": 704
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) ledger: user rejection is not retried as blind-hash",
+      "file": "tests/cus002/a-basic.test.ts",
+      "name": "CUS-002 A: connection, signing, domain, ERC-20, tamper TEST-007 tampered recipient/amount cannot execute and is flagged",
       "status": "PASS",
-      "duration_ms": 9
+      "duration_ms": 3160
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) a signature from the wrong key is rejected even if the vendor client 'succeeds'",
+      "file": "tests/cus002/b-batch-admin.test.ts",
+      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 3-recipient MultiSendCallOnly batch: order preserved, executes atomically",
       "status": "PASS",
-      "duration_ms": 23
+      "duration_ms": 627
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) trezor: maps result envelope; failures and rejections surface; signer verified",
+      "file": "tests/cus002/b-batch-admin.test.ts",
+      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 failing inner op reverts the whole batch (all-or-nothing)",
       "status": "PASS",
-      "duration_ms": 17
+      "duration_ms": 1511
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) keystone: request/response ids must match; signature verified",
+      "file": "tests/cus002/b-batch-admin.test.ts",
+      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 tampered batch (reordered / swapped recipient) cannot reuse signatures",
       "status": "PASS",
-      "duration_ms": 21
+      "duration_ms": 2709
     },
     {
-      "file": "tests/hardware/adapters.test.ts",
-      "name": "hardware adapters (plumbing, fake vendor clients) expectedAddress is REQUIRED: no adapter trusts the address reported by the device itself",
+      "file": "tests/cus002/b-batch-admin.test.ts",
+      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-008 TestBatch independent mode: Safe tx succeeds although one op failed (visible only in events)",
       "status": "PASS",
-      "duration_ms": 15
+      "duration_ms": 706
     },
     {
-      "file": "tests/hardware/matrix.test.ts",
-      "name": "hardware matrix covers 4 devices x all checks and every entry is NOT TESTED with no hardware validation",
+      "file": "tests/cus002/b-batch-admin.test.ts",
+      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-009 owner/threshold admin ops need quorum, are flagged, and change state",
       "status": "PASS",
-      "duration_ms": 5
+      "duration_ms": 6489
     },
     {
-      "file": "tests/hardware/matrix.test.ts",
-      "name": "hardware matrix refuses PASS/FAIL without complete device evidence",
+      "file": "tests/cus002/b-batch-admin.test.ts",
+      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-010 DELEGATECALL: decoded critical, blocked by policy, but executable by the Safe (slot 0 overwritten)",
       "status": "PASS",
-      "duration_ms": 1
+      "duration_ms": 2234
     },
     {
-      "file": "tests/hardware/matrix.test.ts",
-      "name": "hardware matrix refuses evidence that describes a software/mock signer",
+      "file": "tests/cus002/b-batch-admin.test.ts",
+      "name": "CUS-002 B: batch, admin, delegatecall, allowances TEST-011 approve via Safe: bounded, spendable by spender only up to allowance, revocable; unlimited flagged",
       "status": "PASS",
-      "duration_ms": 0
+      "duration_ms": 2243
     },
     {
-      "file": "tests/hardware/matrix.test.ts",
-      "name": "hardware matrix accepts operator-supplied evidence (shape check only; no device is claimed by this test)",
+      "file": "tests/cus002/c-modules-manipulation.test.ts",
+      "name": "CUS-002 C: modules/guards, manipulation, consistency TEST-012 module bypasses quorum; guard blocks owner txs but not modules",
       "status": "PASS",
-      "duration_ms": 0
+      "duration_ms": 5982
     },
     {
-      "file": "tests/safe/safe-3of5.test.ts",
-      "name": "TEST-003 Safe 3/5 setup installed infra matches canonical Amoy bytecode hashes",
+      "file": "tests/cus002/c-modules-manipulation.test.ts",
+      "name": "CUS-002 C: modules/guards, manipulation, consistency TEST-013 policy rejects every manipulated variant, accepts the legit one",
       "status": "PASS",
-      "duration_ms": 156
+      "duration_ms": 1323
     },
     {
-      "file": "tests/safe/safe-3of5.test.ts",
-      "name": "TEST-003 Safe 3/5 setup deployed Safe address equals predicted address and has code",
+      "file": "tests/cus002/c-modules-manipulation.test.ts",
+      "name": "CUS-002 C: modules/guards, manipulation, consistency TEST-014 proposal vs digest-to-sign divergence is detected",
       "status": "PASS",
-      "duration_ms": 14
+      "duration_ms": 1269
     },
     {
-      "file": "tests/safe/safe-3of5.test.ts",
-      "name": "TEST-003 Safe 3/5 setup has exactly 5 distinct owners and threshold 3",
+      "file": "tests/cus002/d-resilience.test.ts",
+      "name": "CUS-002 D: resilience, owner loss, independence TEST-015a dead RPC is rejected by the guard (fail closed)",
       "status": "PASS",
-      "duration_ms": 123
+      "duration_ms": 38
     },
     {
-      "file": "tests/safe/safe-3of5.test.ts",
-      "name": "TEST-003 Safe 3/5 setup owners are independent (no shared address, deployer is not an owner)",
+      "file": "tests/cus002/d-resilience.test.ts",
+      "name": "CUS-002 D: resilience, owner loss, independence TEST-015a offline signing + execution resumes after outage",
       "status": "PASS",
-      "duration_ms": 112
+      "duration_ms": 2922
     },
     {
-      "file": "tests/safe/safe-flow.test.ts",
-      "name": "Safe 3/5 proposal -> signatures -> validation -> execution 2 of 5 signatures are rejected both off-chain and on-chain, and execution reverts",
+      "file": "tests/cus002/d-resilience.test.ts",
+      "name": "CUS-002 D: resilience, owner loss, independence TEST-017 loss of 1 and 2 owners keeps quorum; replacement by swapOwner",
       "status": "PASS",
-      "duration_ms": 656
+      "duration_ms": 3946
     },
     {
-      "file": "tests/safe/safe-flow.test.ts",
-      "name": "Safe 3/5 proposal -> signatures -> validation -> execution 3 of 5 valid signatures validate off-chain and on-chain and execute the ERC-20 transfer",
+      "file": "tests/cus002/d-resilience.test.ts",
+      "name": "CUS-002 D: resilience, owner loss, independence TEST-017 loss of 3 owners (2 remain): no quorum, funds unspendable inside Safe",
       "status": "PASS",
-      "duration_ms": 687
+      "duration_ms": 1906
     },
     {
-      "file": "tests/safe/safe-flow.test.ts",
-      "name": "Safe 3/5 proposal -> signatures -> validation -> execution a signature from a non-owner is detected and does not count toward the threshold",
+      "file": "tests/cus002/d-resilience.test.ts",
+      "name": "CUS-002 D: resilience, owner loss, independence TEST-018a 5 distinct EOA owners; all 10 subsets form a valid quorum; no pair does",
       "status": "PASS",
-      "duration_ms": 621
+      "duration_ms": 5857
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: GO path GO with two healthy providers; sends nothing; only read-only methods used; chain head unchanged",
       "status": "PASS",
-      "duration_ms": 1789
+      "duration_ms": 1944
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
-      "name": "amoy preflight: GO path deployer funding check (C10): passes when funded and consistent, fails when unfunded",
+      "name": "amoy preflight: GO path deployer funding check (C11): passes when funded and consistent, fails when unfunded",
       "status": "PASS",
-      "duration_ms": 2350
+      "duration_ms": 2305
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) same endpoint twice is not independent",
       "status": "PASS",
-      "duration_ms": 1841
+      "duration_ms": 1834
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) two endpoints of the same operator domain are not independent (remote naming rule)",
       "status": "PASS",
-      "duration_ms": 262
+      "duration_ms": 259
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) secondary on another chain id (31337) is rejected",
       "status": "PASS",
-      "duration_ms": 1876
+      "duration_ms": 2029
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) unreachable secondary",
       "status": "PASS",
-      "duration_ms": 1458
+      "duration_ms": 1376
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) a provider that accepts the connection but never answers times out instead of hanging",
       "status": "PASS",
-      "duration_ms": 2774
+      "duration_ms": 2799
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) providers with different histories (block hash mismatch at the same height)",
       "status": "PASS",
-      "duration_ms": 1989
+      "duration_ms": 1737
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) providers whose block numbers diverge beyond the tolerance",
       "status": "PASS",
-      "duration_ms": 1641
+      "duration_ms": 1805
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) an EVM without MCOPY (shanghai) is rejected",
       "status": "PASS",
-      "duration_ms": 2675
+      "duration_ms": 2438
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) a Safe contract with different (or missing) code on one provider",
       "status": "PASS",
-      "duration_ms": 1914
+      "duration_ms": 1785
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) a lying provider that reports Polygon Mainnet (0x89) is rejected by the guard",
       "status": "PASS",
-      "duration_ms": 1304
+      "duration_ms": 1241
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) production-looking URLs and URLs with embedded credentials are refused before any request",
       "status": "PASS",
-      "duration_ms": 1566
+      "duration_ms": 1509
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: every discrepancy is NO-GO (fail-safe) stale tip (provider far behind the local clock) and excessive gas price are rejected",
       "status": "PASS",
-      "duration_ms": 2165
+      "duration_ms": 2135
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
@@ -810,99 +888,273 @@
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
+      "name": "amoy preflight: eth_feeHistory (C10) is exercised by the GO path and uses the eth_feeHistory method",
+      "status": "PASS",
+      "duration_ms": 1800
+    },
+    {
+      "file": "tests/preflight/amoy-preflight.test.ts",
+      "name": "amoy preflight: eth_feeHistory (C10) a provider reporting a different fee history is NO-GO (and only C10 fails)",
+      "status": "PASS",
+      "duration_ms": 1739
+    },
+    {
+      "file": "tests/preflight/amoy-preflight.test.ts",
+      "name": "amoy preflight: eth_feeHistory (C10) malformed, zero or out-of-range fee history is NO-GO",
+      "status": "PASS",
+      "duration_ms": 7993
+    },
+    {
+      "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: transient provider errors recovers from a few transient 408s (bounded retry) and still reaches GO",
       "status": "PASS",
-      "duration_ms": 3329
+      "duration_ms": 3111
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: transient provider errors also recovers from HTTP 429 and 503 whose message does not contain the word 'timeout'",
       "status": "PASS",
-      "duration_ms": 5566
+      "duration_ms": 5054
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: transient provider errors a non-transient provider error (HTTP 400 invalid request) is NOT retried",
       "status": "PASS",
-      "duration_ms": 2031
+      "duration_ms": 1799
     },
     {
       "file": "tests/preflight/amoy-preflight.test.ts",
       "name": "amoy preflight: transient provider errors a persistent failure is still NO-GO after the retries are exhausted",
       "status": "PASS",
-      "duration_ms": 2916
+      "duration_ms": 2813
+    },
+    {
+      "file": "tests/safe/safe-3of5.test.ts",
+      "name": "TEST-003 Safe 3/5 setup installed infra matches canonical Amoy bytecode hashes",
+      "status": "PASS",
+      "duration_ms": 157
+    },
+    {
+      "file": "tests/safe/safe-3of5.test.ts",
+      "name": "TEST-003 Safe 3/5 setup deployed Safe address equals predicted address and has code",
+      "status": "PASS",
+      "duration_ms": 16
+    },
+    {
+      "file": "tests/safe/safe-3of5.test.ts",
+      "name": "TEST-003 Safe 3/5 setup has exactly 5 distinct owners and threshold 3",
+      "status": "PASS",
+      "duration_ms": 132
+    },
+    {
+      "file": "tests/safe/safe-3of5.test.ts",
+      "name": "TEST-003 Safe 3/5 setup owners are independent (no shared address, deployer is not an owner)",
+      "status": "PASS",
+      "duration_ms": 113
+    },
+    {
+      "file": "tests/safe/safe-flow.test.ts",
+      "name": "Safe 3/5 proposal -> signatures -> validation -> execution 2 of 5 signatures are rejected both off-chain and on-chain, and execution reverts",
+      "status": "PASS",
+      "duration_ms": 666
+    },
+    {
+      "file": "tests/safe/safe-flow.test.ts",
+      "name": "Safe 3/5 proposal -> signatures -> validation -> execution 3 of 5 valid signatures validate off-chain and on-chain and execute the ERC-20 transfer",
+      "status": "PASS",
+      "duration_ms": 685
+    },
+    {
+      "file": "tests/safe/safe-flow.test.ts",
+      "name": "Safe 3/5 proposal -> signatures -> validation -> execution a signature from a non-owner is detected and does not count toward the threshold",
+      "status": "PASS",
+      "duration_ms": 656
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) software lab signer is explicitly NOT hardware",
+      "status": "PASS",
+      "duration_ms": 91
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) without a client, every adapter fails closed and simulates nothing",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) ledger: strips m/, adds EIP712Domain, verifies recovered signer",
+      "status": "PASS",
+      "duration_ms": 24
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) ledger: hash-only fallback is refused unless explicitly allowed, and is flagged when used",
+      "status": "PASS",
+      "duration_ms": 24
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) ledger: user rejection is not retried as blind-hash",
+      "status": "PASS",
+      "duration_ms": 14
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) a signature from the wrong key is rejected even if the vendor client 'succeeds'",
+      "status": "PASS",
+      "duration_ms": 40
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) trezor: maps result envelope; failures and rejections surface; signer verified",
+      "status": "PASS",
+      "duration_ms": 26
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) keystone: request/response ids must match; signature verified",
+      "status": "PASS",
+      "duration_ms": 32
+    },
+    {
+      "file": "tests/hardware/adapters.test.ts",
+      "name": "hardware adapters (plumbing, fake vendor clients) expectedAddress is REQUIRED: no adapter trusts the address reported by the device itself",
+      "status": "PASS",
+      "duration_ms": 17
+    },
+    {
+      "file": "tests/hardware/matrix.test.ts",
+      "name": "hardware matrix covers 4 devices x all checks and every entry is NOT TESTED with no hardware validation",
+      "status": "PASS",
+      "duration_ms": 7
+    },
+    {
+      "file": "tests/hardware/matrix.test.ts",
+      "name": "hardware matrix refuses PASS/FAIL without complete device evidence",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/hardware/matrix.test.ts",
+      "name": "hardware matrix refuses evidence that describes a software/mock signer",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "file": "tests/hardware/matrix.test.ts",
+      "name": "hardware matrix accepts operator-supplied evidence (shape check only; no device is claimed by this test)",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "file": "tests/hardware/ownership.test.ts",
+      "name": "device-to-owner binding (R-03) a device that derives the expected owner address, with that owner on the Safe, signs",
+      "status": "PASS",
+      "duration_ms": 22
+    },
+    {
+      "file": "tests/hardware/ownership.test.ts",
+      "name": "device-to-owner binding (R-03) a self-consistent device for the WRONG key is refused even though its signature matches its own reported address",
+      "status": "PASS",
+      "duration_ms": 33
+    },
+    {
+      "file": "tests/hardware/ownership.test.ts",
+      "name": "device-to-owner binding (R-03) an expected owner that is not on the Safe is refused (even if the device matches it)",
+      "status": "PASS",
+      "duration_ms": 16
+    },
+    {
+      "file": "tests/hardware/ownership.test.ts",
+      "name": "device-to-owner binding (R-03) a removed owner (no longer in the on-chain list) is refused; case-insensitive addresses accepted; invalid address refused",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/hardware/ownership.test.ts",
+      "name": "device-to-owner binding (R-03) the derivation path reaches the device (a different path yields a different address and is refused)",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/hardware/ownership.test.ts",
+      "name": "device-to-owner binding (R-03) none of this validates hardware: every physical check in the matrix is still NOT TESTED",
+      "status": "PASS",
+      "duration_ms": 0
     },
     {
       "file": "tests/security/keygen-runtime.test.ts",
       "name": "keygen CLI refuses weak passphrases, raw-key environments, local chain, and non-ignored directories; creates nothing",
       "status": "PASS",
-      "duration_ms": 26532
+      "duration_ms": 29554
     },
     {
       "file": "tests/security/keygen-runtime.test.ts",
       "name": "keygen CLI generates 1 deployer + 5 owners at default strength, prints addresses only, never a key or the passphrase",
       "status": "PASS",
-      "duration_ms": 26434
+      "duration_ms": 25630
     },
     {
       "file": "tests/security/keygen-runtime.test.ts",
       "name": "labRuntime on chain 80002 (local anvil reporting 80002) fails closed: no acknowledgement, wrong acknowledgement, raw-key env, non-ignored dir, wrong passphrase",
       "status": "PASS",
-      "duration_ms": 1188
+      "duration_ms": 1283
     },
     {
       "file": "tests/security/keygen-runtime.test.ts",
       "name": "labRuntime on chain 80002 (local anvil reporting 80002) refuses a mainnet configuration before touching any key",
       "status": "PASS",
-      "duration_ms": 3
+      "duration_ms": 7
     },
     {
       "file": "tests/security/keygen-runtime.test.ts",
       "name": "labRuntime on chain 80002 (local anvil reporting 80002) succeeds only with the right passphrase AND acknowledged address; returns the keystore keys on a verified chain 80002",
       "status": "PASS",
-      "duration_ms": 4517
+      "duration_ms": 5283
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K1 insecure keys are rejected hardcoded public-address list equals the derivation of the well-known dev accounts",
       "status": "PASS",
-      "duration_ms": 177
+      "duration_ms": 156
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K1 insecure keys are rejected all ten well-known Anvil/Hardhat private keys are refused",
       "status": "PASS",
-      "duration_ms": 103
+      "duration_ms": 114
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K1 insecure keys are rejected zero, tiny, repeated-byte and low-entropy placeholder keys are refused; a random key passes",
       "status": "PASS",
-      "duration_ms": 11
+      "duration_ms": 10
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K2 passphrase policy rejects missing, short, placeholder, low-variety and key-like passphrases",
       "status": "PASS",
-      "duration_ms": 2
+      "duration_ms": 3
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K3 environment is fail-closed on raw keys and production variables aborts when raw key material or production-looking variables exist",
       "status": "PASS",
-      "duration_ms": 2
+      "duration_ms": 1
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K3 environment is fail-closed on raw keys and production variables passes on a clean environment, ignoring empty values",
       "status": "PASS",
-      "duration_ms": 1
+      "duration_ms": 0
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K4 .env files may not hold secrets refuses a .env with a passphrase or raw key and leaves the environment untouched",
       "status": "PASS",
-      "duration_ms": 14
+      "duration_ms": 11
     },
     {
       "file": "tests/security/keys.test.ts",
@@ -914,49 +1166,49 @@
       "file": "tests/security/keys.test.ts",
       "name": "K5 encrypted keystore creates 1 deployer + 5 owners, encrypted at rest, addresses only in the manifest, never overwrites",
       "status": "PASS",
-      "duration_ms": 211
+      "duration_ms": 219
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K5 encrypted keystore refuses weak KDF unless explicitly allowed; refuses a wrong passphrase without leaking anything",
       "status": "PASS",
-      "duration_ms": 125
+      "duration_ms": 147
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K5 encrypted keystore rejects imported keys (no lab marker), wrong network, swapped roles and tampered manifest",
       "status": "PASS",
-      "duration_ms": 295
+      "duration_ms": 314
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K5 encrypted keystore DEFAULT strength: ethers' default scrypt N equals MIN_SCRYPT_N and a default-strength key loads without the weak-KDF flag",
       "status": "PASS",
-      "duration_ms": 9625
+      "duration_ms": 11399
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K6 deployer acknowledgement requires the operator to state the funded deployer address",
       "status": "PASS",
-      "duration_ms": 1
+      "duration_ms": 3
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K7 secrets never reach logs or evidence registered passphrases and keys are redacted case-insensitively, URLs keep only the host",
       "status": "PASS",
-      "duration_ms": 11
+      "duration_ms": 20
     },
     {
       "file": "tests/security/keys.test.ts",
       "name": "K7 secrets never reach logs or evidence the evidence writer refuses a record containing a registered secret",
       "status": "PASS",
-      "duration_ms": 9
+      "duration_ms": 10
     },
     {
       "file": "tests/security/networkGuard.test.ts",
       "name": "network guard allows 31337 and 80002",
       "status": "PASS",
-      "duration_ms": 3
+      "duration_ms": 5
     },
     {
       "file": "tests/security/networkGuard.test.ts",
@@ -968,7 +1220,7 @@
       "file": "tests/security/networkGuard.test.ts",
       "name": "network guard blocks Ethereum mainnet and unknown chains (fail-closed)",
       "status": "PASS",
-      "duration_ms": 5
+      "duration_ms": 4
     },
     {
       "file": "tests/security/networkGuard.test.ts",
@@ -980,7 +1232,7 @@
       "file": "tests/security/networkGuard.test.ts",
       "name": "network guard accepts local and Amoy RPC URLs; rejects remote http",
       "status": "PASS",
-      "duration_ms": 1
+      "duration_ms": 2
     },
     {
       "file": "tests/security/networkGuard.test.ts",
@@ -989,22 +1241,238 @@
       "duration_ms": 1
     },
     {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O1 evaluateRecovery: PASS only when EVERYTHING checks out has exactly 10 three-of-five subsets",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O1 evaluateRecovery: PASS only when EVERYTHING checks out complete and consistent => PASS",
+      "status": "PASS",
+      "duration_ms": 5
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O1 evaluateRecovery: PASS only when EVERYTHING checks out a missing/unrecoverable owner is FAIL",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O1 evaluateRecovery: PASS only when EVERYTHING checks out any address mismatch (manifest or on-chain) or duplicate is FAIL",
+      "status": "PASS",
+      "duration_ms": 3
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O1 evaluateRecovery: PASS only when EVERYTHING checks out a failing signing subset (off-chain or on-chain) is FAIL",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O1 evaluateRecovery: PASS only when EVERYTHING checks out an INCOMPLETE recovery is NOT TESTED, never PASS (no Safe, no signing, or too few subsets)",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O1 evaluateRecovery: PASS only when EVERYTHING checks out removing ANY single ingredient from a passing input never yields PASS (mutation sweep)",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O2 owners survive a process restart (3-of-5 still signs) process 1: keygen; process 2: create the Safe with the persisted owners",
+      "status": "PASS",
+      "duration_ms": 26915
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O2 owners survive a process restart (3-of-5 still signs) process 3 (fresh): recovers all 5 owners, all 10 three-of-five subsets sign off-chain and on-chain => PASS, no tx sent",
+      "status": "PASS",
+      "duration_ms": 17555
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O2 owners survive a process restart (3-of-5 still signs) process 4 (fresh, --execute on the LOCAL chain): a recovered 3-of-5 set executes and the Safe nonce advances by one",
+      "status": "PASS",
+      "duration_ms": 19065
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O2 owners survive a process restart (3-of-5 still signs) --execute is refused against a non-loopback RPC (before any network call)",
+      "status": "PASS",
+      "duration_ms": 7978
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O3 an incomplete or wrong recovery is NEVER recorded as PASS no Safe address => NOT TESTED (exit 2)",
+      "status": "PASS",
+      "duration_ms": 14926
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O3 an incomplete or wrong recovery is NEVER recorded as PASS wrong passphrase => FAIL, nothing recovered, passphrase not leaked",
+      "status": "PASS",
+      "duration_ms": 10176
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O3 an incomplete or wrong recovery is NEVER recorded as PASS a missing owner file => FAIL",
+      "status": "PASS",
+      "duration_ms": 11105
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O3 an incomplete or wrong recovery is NEVER recorded as PASS a corrupted owner keystore => FAIL",
+      "status": "PASS",
+      "duration_ms": 10628
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O3 an incomplete or wrong recovery is NEVER recorded as PASS keys recover fine but the Safe belongs to OTHER owners => FAIL (never PASS)",
+      "status": "PASS",
+      "duration_ms": 17934
+    },
+    {
+      "file": "tests/security/owners-recovery.test.ts",
+      "name": "O3 an incomplete or wrong recovery is NEVER recorded as PASS the pristine keystore still recovers afterwards (the previous failures changed nothing)",
+      "status": "PASS",
+      "duration_ms": 18108
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R1 passphrase is requested at run time and never persisted interactive mode: prompts on the output stream, never echoes the typed text, ignores and removes the environment variable",
+      "status": "PASS",
+      "duration_ms": 11
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R1 passphrase is requested at run time and never persisted creation mode asks twice and refuses a mismatch",
+      "status": "PASS",
+      "duration_ms": 4
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R1 passphrase is requested at run time and never persisted non-interactive: uses the environment variable only when there is no terminal, then removes it; fails closed when absent",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R1 passphrase is requested at run time and never persisted weak, placeholder or empty passphrases are refused in both modes and the variable is still scrubbed",
+      "status": "PASS",
+      "duration_ms": 2
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R1 passphrase is requested at run time and never persisted end of input before a passphrase is entered is an error, not an empty passphrase",
+      "status": "PASS",
+      "duration_ms": 1
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R1 passphrase is requested at run time and never persisted no key file or manifest ever contains the passphrase, and the keystore code never writes it anywhere",
+      "status": "PASS",
+      "duration_ms": 224
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: empty file",
+      "status": "PASS",
+      "duration_ms": 188
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: not JSON",
+      "status": "PASS",
+      "duration_ms": 185
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: truncated JSON",
+      "status": "PASS",
+      "duration_ms": 193
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: binary garbage",
+      "status": "PASS",
+      "duration_ms": 182
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: flipped ciphertext",
+      "status": "PASS",
+      "duration_ms": 183
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: flipped MAC",
+      "status": "PASS",
+      "duration_ms": 212
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: changed version",
+      "status": "PASS",
+      "duration_ms": 182
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: missing Crypto section",
+      "status": "PASS",
+      "duration_ms": 218
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: different cipher",
+      "status": "PASS",
+      "duration_ms": 188
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: changed salt",
+      "status": "PASS",
+      "duration_ms": 214
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: changed address",
+      "status": "PASS",
+      "duration_ms": 231
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects: lab marker removed",
+      "status": "PASS",
+      "duration_ms": 219
+    },
+    {
+      "file": "tests/security/passphrase-corruption.test.ts",
+      "name": "R2 keystore corruption is always rejected cleanly (no crash, no key material in the error) rejects a missing key file and a corrupt or incomplete manifest",
+      "status": "PASS",
+      "duration_ms": 175
+    },
+    {
       "file": "tests/security/rpc-swap.test.ts",
       "name": "network guard against a swapped / lying RPC rejects at connect when the RPC reports Polygon Mainnet (0x89) although config says local",
       "status": "PASS",
-      "duration_ms": 60
+      "duration_ms": 61
     },
     {
       "file": "tests/security/rpc-swap.test.ts",
       "name": "network guard against a swapped / lying RPC rejects at connect when the RPC reports an unknown chain",
       "status": "PASS",
-      "duration_ms": 16
+      "duration_ms": 20
     },
     {
       "file": "tests/security/rpc-swap.test.ts",
       "name": "network guard against a swapped / lying RPC blocks a raw transaction if the RPC switches to chain 137 AFTER connecting; the tx never reaches the node",
       "status": "PASS",
-      "duration_ms": 92
+      "duration_ms": 94
     },
     {
       "file": "tests/security/rpc-swap.test.ts",
@@ -1016,13 +1484,13 @@
       "file": "tests/unit/evidence-summary.test.ts",
       "name": "evidence summary missing records count as NOT TESTED, never silently PASS",
       "status": "PASS",
-      "duration_ms": 16
+      "duration_ms": 19
     },
     {
       "file": "tests/unit/evidence-summary.test.ts",
       "name": "evidence summary a FAIL in any sub-record makes the test FAIL; automated PASS never makes it complete without hardware",
       "status": "PASS",
-      "duration_ms": 49
+      "duration_ms": 50
     },
     {
       "file": "tests/unit/evidence-summary.test.ts",
@@ -1046,7 +1514,7 @@
       "file": "tests/unit/evidence-summary.test.ts",
       "name": "evidence summary summary json is parseable and carries the scope statement",
       "status": "PASS",
-      "duration_ms": 9
+      "duration_ms": 8
     }
   ]
 }

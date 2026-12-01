@@ -131,6 +131,10 @@ const KNOWN_MULTISEND = new Set<string>(
 export function registerKnownMultiSend(...addresses: string[]) {
   addresses.forEach((x) => KNOWN_MULTISEND.add(getAddress(x)));
 }
+/** Canonical MultiSend/MultiSendCallOnly addresses (plus any registered). */
+export function knownMultiSendAddresses(): string[] {
+  return [...KNOWN_MULTISEND];
+}
 function isKnownMultiSend(a: string) {
   return KNOWN_MULTISEND.has(getAddress(a));
 }

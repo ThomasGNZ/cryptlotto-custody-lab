@@ -7,6 +7,7 @@ import { assertChainIdAllowed, assertGuarded } from "../security/networkGuard.js
 export const SAFE_VERSION = "1.4.1" as const;
 export const LAB_OWNER_COUNT = 5;
 export const LAB_THRESHOLD = 3;
+export const OWNER_COUNT_EXPECTED = 5;
 
 /** Throwaway in-memory LAB owners. Software keys: cryptographic lab tests only, NOT hardware validation. */
 export interface LabOwner {

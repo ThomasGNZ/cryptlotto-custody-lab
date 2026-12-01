@@ -1,7 +1,8 @@
 /** Builds and signs (3 of 5) a transfer, a batch and an admin proposal; writes proposals + signatures (no keys). Executes nothing. */
 import { ContractFactory, Interface, getAddress } from "ethers";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { labRuntime, artifact, logSafe, main } from "./lib/runtime.js";
+import { labRuntime, artifact, logSafe, main, evidenceDir } from "./lib/runtime.js";
+import { resolve } from "node:path";
 import { deployLabSafe, LAB_THRESHOLD } from "../src/safe/labSafe.js";
 import { mergeSignatures, signAsOwner } from "../src/safe/proposal.js";
 
@@ -29,7 +30,7 @@ for (const [name, tx] of Object.entries(proposals)) {
   ]);
   (out.proposals as Record<string, unknown>)[name] = { data: signed.data, signatures: [...signed.signatures.values()].map((s) => ({ signer: s.signer, data: s.data })) };
 }
-mkdirSync(new URL("../evidence/transactions/", import.meta.url), { recursive: true });
-writeFileSync(new URL(`../evidence/transactions/proposals-${cfg.chainId}.json`, import.meta.url), JSON.stringify(out, null, 2));
+mkdirSync(evidenceDir("transactions"), { recursive: true });
+writeFileSync(resolve(evidenceDir("transactions"), `proposals-${cfg.chainId}.json`), JSON.stringify(out, null, 2));
 logSafe(`wrote proposals-${cfg.chainId}.json (${Object.keys(proposals).join(", ")}); nothing executed`);
 });

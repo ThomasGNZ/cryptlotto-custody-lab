@@ -1,0 +1,10 @@
+# Phase 3 (second pass) policy probes BEFORE the fix: 2026-12-01T17:06:38Z, HEAD edeab31977e3ec56bb8270950e8b7b27be355111
+# command: npx vitest run tests/audit/p8
+     × even when DELEGATECALL is allowed, an arbitrary target is NOT (only an allow-listed target such as the canonical MultiSend)
+     × an explicit delegate-call allow-list is honoured and case-insensitive
+     × enableModule: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)
+     × setGuard: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)
+     × setModuleGuard: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)
+     × setFallbackHandler: still refused when generic admin operations are allowed (modules/guards/fallback bypass or brick the quorum)
+      Tests  6 failed | 22 passed (28)
+# native-value probe BEFORE the fix (same session): npx vitest run tests/audit/p8 -> 1 failed | 28 passed (29): 'native value attached to a NON-ETH call ...'

@@ -1,8 +1,8 @@
 /**
  * Generates the encrypted lab keystore (1 deployer + 5 Safe owners) for a TESTNET.
  *
- *   PowerShell:  $env:LAB_KEYSTORE_PASSPHRASE = Read-Host "passphrase"   # then:
- *                npx tsx scripts/keygen.ts --network 80002
+ *   npm run keygen -- --network 80002      (asks for the passphrase twice, hidden; nothing is stored)
+ *   Non-interactive (CI/tests only): LAB_KEYSTORE_PASSPHRASE in the process environment; it is removed after reading.
  *
  * Prints ONLY public addresses. Fund ONLY the deployer address with testnet POL. Never reuse these keys elsewhere.
  */
@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { createLabKeystore, assertSafeKeyEnvironment, isPathGitIgnored, KeyPolicyError } from "../src/security/keys.js";
 import { loadDotEnvSafely } from "../src/security/envFile.js";
+import { readPassphrase } from "../src/security/passphrase.js";
 import { ALLOWED_CHAIN_IDS, assertChainIdAllowed } from "../src/security/networkGuard.js";
 import { REPO_ROOT, logSafe, main } from "./lib/runtime.js";
 
@@ -25,7 +26,8 @@ await main(async () => {
   if (!isPathGitIgnored(`${rel}/manifest.json`, (c, a) => spawnSync(c, a, { cwd: REPO_ROOT }).status ?? 1)) {
     throw new KeyPolicyError(`${dir} is not git-ignored; refusing to create keys where they could be committed`);
   }
-  const m = await createLabKeystore({ dir, network, passphrase: process.env.LAB_KEYSTORE_PASSPHRASE });
+  const passphrase = await readPassphrase({ prompt: "New keystore passphrase: ", confirm: true });
+  const m = await createLabKeystore({ dir, network, passphrase });
   logSafe({ created: dir, network, deployer_address_FUND_THIS_ONLY: m.deployer, owner_addresses: m.owners, scrypt_N: m.scrypt.N });
   logSafe("Next: fund the deployer with testnet POL, then export LAB_DEPLOYER_ADDRESS_ACK=<deployer address above>. No key or passphrase was printed.");
 });

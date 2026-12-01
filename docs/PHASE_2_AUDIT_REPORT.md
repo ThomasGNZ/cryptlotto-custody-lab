@@ -1,6 +1,6 @@
 # Informe de auditoría, Fase 2: cryptlotto-custody-lab
 
-Fecha: 2026-11-30 · Base: commit `33c0776` + correcciones de esta fase (sin commitear) · Entorno: Windows 11, Node 24.19.0, Foundry 1.10.1, anvil local (31337).
+Fecha: 2026-11-30 · Base: commit `33c0776`; las correcciones de esta fase están en el commit `e77432a` (publicado) · Entorno: Windows 11, Node 24.19.0, Foundry 1.10.1, anvil local (31337).
 
 > **Esto no es una auditoría externa.** Es una revisión interna independiente del código por el propio autor del laboratorio, más pruebas ejecutadas. No hay ni se afirma ninguna auditoría de terceros. No se tocó ninguna infraestructura productiva de CryptLotto. No se ejecutó nada en Polygon Amoy.
 

@@ -39,7 +39,7 @@ Only throwaway keys: generated in memory per run, never written. Amoy runs need 
 | Elemento | Decisión | Por qué |
 |---|---|---|
 | Almacenamiento | un keystore JSON v3 por clave (scrypt N=2^17, AES-128-CTR, MAC), en `.lab-keys/<chain>/` (ignorado por git, creación exclusiva con modo 0600/0700 en POSIX) | formato estándar de Ethereum, sin dependencias nuevas (ethers), nada en claro en disco |
-| Passphrase | solo variable de entorno `LAB_KEYSTORE_PASSPHRASE` introducida en el shell; nunca en `.env`, argumentos ni archivos (un `.env` que la defina se rechaza) | evita que la clave cifrada y su llave convivan en disco |
+| Passphrase | **prompt oculto en tiempo de ejecución** (doble entrada al crear); sin terminal (CI, procesos hijos) solo `LAB_KEYSTORE_PASSPHRASE` del entorno del proceso, que se **borra al leerla** (incluso si se rechaza); nunca en `.env`, argumentos ni archivos (un `.env` que la defina se rechaza) | evita que la clave cifrada y su llave convivan en disco |
 | Generación | solo `scripts/keygen.ts` con `Wallet.createRandom()`; las claves importadas se rechazan (falta el marcador `testnet-only`) | garantiza que la clave nació para esta testnet y nunca tocó fondos reales |
 | Separación dev/producción | el entorno debe estar limpio de `PRIVATE_KEY`, `*_PRIVATE_KEY`, `MNEMONIC`, `SEED_PHRASE`, `PROD*`/`MAINNET*` + `KEY`/`RPC`…; la guarda de red bloquea 137; las 10 claves públicas de Anvil/Hardhat y claves triviales se rechazan | una clave exportada por otro proyecto no puede usarse "por accidente" |
 | Deployer | keystore marcado `deployer`, red 80002, ≠ propietarios, y `LAB_DEPLOYER_ADDRESS_ACK` debe coincidir con la dirección financiada (se comprueba antes de usar la passphrase) | evita usar un directorio/keystore equivocado |
@@ -49,9 +49,8 @@ Only throwaway keys: generated in memory per run, never written. Amoy runs need 
 ### Generar y configurar una clave exclusiva para testnet (PowerShell)
 ```powershell
 # 1) entorno limpio: ninguna variable PRIVATE_KEY/MNEMONIC/PROD* en la sesión
-# 2) passphrase solo en esta sesión (>=16 caracteres, mezcla de clases; no la guardes en ningún archivo)
-$env:LAB_KEYSTORE_PASSPHRASE = Read-Host "passphrase"
-npm run keygen -- --network 80002        # imprime SOLO direcciones; crea .lab-keys/80002/
+# 2) el programa PIDE la passphrase (oculta, dos veces; >=16 caracteres, mezcla de clases). No la guardes en ningún archivo.
+npm run keygen -- --network 80002        # imprime SOLO direcciones; crea .lab-keys/80002/ (1 deployer + 5 propietarios)
 # 3) financia SOLO la dirección del deployer con POL de testnet y confírmala:
 $env:LAB_DEPLOYER_ADDRESS_ACK = "<dirección del deployer del manifiesto>"
 ```
@@ -65,3 +64,11 @@ No reutilices estas claves en ningún otro sitio. Guarda una copia de seguridad 
 - El marcador `testnet-only` es una barrera contra errores, no una prueba criptográfica de origen: quien controle el disco puede fabricar un keystore con marcador.
 - La detección de claves productivas se limita a: patrones de variables, claves públicas conocidas y el bloqueo de red. No puede saber si una clave generada por otros medios tuvo fondos reales (por eso solo se aceptan claves generadas por `keygen`).
 - Los propietarios del Safe de laboratorio son claves de software: **no validan hardware**.
+
+### Persistencia y recuperación de los 5 propietarios
+Los propietarios viven cifrados en `.lab-keys/<chain>/owner-1..5.json`. Tras reiniciar, `npm run owners:recovery` (con `LAB_SAFE_ADDRESS`) recupera las 5 claves, las compara con el manifiesto público y con los propietarios guardados en el Safe, y firma con **las 10 combinaciones 3-de-5** (off-chain y con `checkNSignatures` del propio Safe; sin enviar transacciones). Escribe un informe **solo con direcciones públicas**. Veredicto: PASS únicamente si todo se cumple; FAIL si algo comprobado es incorrecto (código de salida 1); NOT TESTED si está incompleta (código 2). `--execute` ejecuta una transacción firmada **solo** contra un RPC local.
+
+### Vinculación dispositivo-propietario (hardware)
+`src/hardware/ownership.ts`: antes de firmar, el propietario esperado debe figurar en la lista **on-chain** del Safe y el dispositivo debe derivar esa dirección en la ruta indicada; la firma se re-verifica contra el propietario esperado. Un dispositivo que firma coherentemente con la dirección que él mismo informa **no** basta. Probado solo con clientes simulados (los 56 chequeos con dispositivos físicos siguen NOT TESTED).
+
+Limitaciones del motor de políticas: `docs/POLICY_ENGINE.md`.

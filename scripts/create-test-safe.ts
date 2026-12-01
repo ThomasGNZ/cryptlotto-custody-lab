@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { labRuntime, logSafe, main } from "./lib/runtime.js";
+import { labRuntime, logSafe, main, evidenceDir } from "./lib/runtime.js";
+import { resolve } from "node:path";
 import { deployLabSafe, LAB_THRESHOLD } from "../src/safe/labSafe.js";
 
 await main(async () => {
@@ -10,7 +11,7 @@ const out = {
   owners: await safe.getOwners(), threshold: await safe.getThreshold(),
   note: cfg.chainId === 31337n ? "Local owner keys were ephemeral and are NOT stored." : "Owner keys are in the encrypted lab keystore (not in this file).",
 };
-mkdirSync(new URL("../evidence/transactions/", import.meta.url), { recursive: true });
-writeFileSync(new URL(`../evidence/transactions/safe-${cfg.chainId}.json`, import.meta.url), JSON.stringify(out, null, 2));
+mkdirSync(evidenceDir("transactions"), { recursive: true });
+writeFileSync(resolve(evidenceDir("transactions"), `safe-${cfg.chainId}.json`), JSON.stringify(out, null, 2));
 logSafe(out);
 });

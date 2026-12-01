@@ -3,7 +3,7 @@
   "kind": "phase-2-internal-audit",
   "date": "2026-11-30",
   "base_commit": "33c077682be88effba7bae5d80e4a2e2e92104da",
-  "working_tree": "base commit + uncommitted fixes (staged)",
+  "working_tree": "fixes committed as e77432a801dbc47bf2575a4b01558766bf481ed4 (published); this file originally described them as uncommitted/staged",
   "statements": {
     "external_audit": false,
     "note": "Internal independent review by the lab author plus executed tests. No external audit exists or is claimed.",

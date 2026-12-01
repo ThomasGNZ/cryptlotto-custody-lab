@@ -1,6 +1,6 @@
 # Plan de ejecución en Polygon Amoy (NO EJECUTADO)
 
-**Estado (Fase 3): plan actualizado. No se ha desplegado nada ni enviado ninguna transacción a Amoy.** Las únicas interacciones con Amoy son lecturas (`eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getCode`, `eth_call`, `eth_gasPrice`) hechas por el *preflight* de solo lectura, que ya se ejecutó tres veces (sección 3). **La ejecución real requiere tu aprobación explícita (sección 11).**
+**Estado (Fase 3): plan actualizado. No se ha desplegado nada ni enviado ninguna transacción a Amoy.** Las únicas interacciones con Amoy son lecturas (`eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getCode`, `eth_call`, `eth_gasPrice`) hechas por el *preflight* de solo lectura, que ya se ejecutó cuatro veces (sección 3). **La ejecución real requiere tu aprobación explícita (sección 11).**
 
 Clasificación: **[V]** verificado mediante ejecución · **[E]** revisado estáticamente · **[I]** inferido · **[N]** no probado · **[B]** bloqueado · **[OP]** acción del operador (no la puede hacer el laboratorio).
 
@@ -45,7 +45,8 @@ No se despliega ningún contrato Safe. v1.5.0 no existe en Amoy y no se usa.
 | C07 | **MCOPY (EIP-5656, Cancun) se ejecuta en ambos** (`eth_call` de init code sin `to`) |
 | C08 | los 8 contratos Safe: hash idéntico en ambos = fixture = `safe-deployments` |
 | C09 | mercado de comisiones: `baseFeePerGas` presente, `gasPrice` en (0, 1000 gwei] |
-| C10 (opcional) | deployer: nonce idéntico en ambos y saldo mínimo |
+| C10 | **`eth_feeHistory`** sobre una ventana fija de 4 bloques confirmados: forma válida, `baseFee` en (0, 1000 gwei], `gasUsedRatio` en [0,1] e **idéntica en ambos proveedores** |
+| C11 (opcional) | deployer: nonce idéntico en ambos y saldo mínimo |
 
 Garantías: solo se pueden invocar 9 métodos de lectura (lista cerrada; cualquier otro lanza error); timeout por llamada y por conexión; reintentos acotados (3) **solo** para errores transitorios (408/429/5xx/timeout/reset), nunca para discrepancias; cualquier error ⇒ check FAIL ⇒ NO-GO. Probado con 20 tests contra anvils locales con chain 80002 (GO, mismo endpoint, mismo operador, cadena distinta, inalcanzable, sin respuesta, historias distintas, bloques divergentes, sin MCOPY con `--hardfork shanghai`, código Safe distinto o ausente, proveedor que miente 0x89, URL productiva/credenciales, tip obsoleto, gas excesivo, 408/429/503 recuperables, 400 sin reintento, financiación del deployer, y que la cabeza de la cadena no avanza) [V].
 
@@ -55,6 +56,7 @@ Garantías: solo se pueden invocar 9 métodos de lectura (lista cerrada; cualqui
 | 19:37:37 | publicnode + drpc | **NO-GO** | C06 y C09 fallaron por `408 Request Timeout` del plan gratuito de drpc (el resto PASS). El preflight falló en seguro. |
 | 19:38:58 | publicnode + drpc | **GO** | tras añadir reintentos acotados; 9/9 PASS |
 | 19:52:07 | publicnode + tenderly | **GO** | 9/9 PASS |
+| 2026-12-01 17:23:47 | publicnode + tenderly | **GO** | **10/10** PASS (incluye fee history idéntico: baseFee 30,0 gwei en los 4 bloques; `gasPrice` ≈ 79,9 gwei) |
 Hallazgos reales: **MCOPY funciona en Amoy** (bloqueante de la Fase 2 resuelto [V]); los 8 contratos Safe tienen el código esperado [V]; `gasPrice` ≈ **81,5 gwei** y `baseFee` ≈ 30 gwei [V, volátil]; hashes de bloque idénticos entre operadores distintos [V].
 
 ### 3.2 Riesgos del preflight
@@ -63,7 +65,8 @@ Es una fotografía de un instante; GO **no** autoriza nada. Los RPC gratuitos li
 ## 4. Claves y direcciones de laboratorio (implementado) [V]
 Arquitectura y límites en `docs/SECURITY.md`. Resumen:
 - `npm run keygen -- --network 80002` genera **1 deployer + 5 propietarios nuevos** (`Wallet.createRandom`), cada uno en un keystore JSON v3 cifrado con scrypt N=2^17, en `.lab-keys/80002/` (ignorado por git; creación exclusiva: nunca sobrescribe). Imprime **solo direcciones**.
-- Passphrase **solo** desde la variable de entorno `LAB_KEYSTORE_PASSPHRASE` (≥16 caracteres, 3+ clases, sin placeholders); un `.env` que la defina es **rechazado**.
+- Passphrase **pedida en tiempo de ejecución** con prompt oculto (doble entrada al crear; ≥16 caracteres, 3+ clases, sin placeholders). Sin terminal (CI) se admite la variable de entorno `LAB_KEYSTORE_PASSPHRASE`, que se **borra** al leerla. Un `.env` que la defina es **rechazado**. Nunca se escribe en archivos, logs ni evidencias.
+- **Persistencia y recuperación de los 5 propietarios** (`npm run owners:recovery`): tras reiniciar recupera las 5 claves, las compara con el manifiesto y con los owners del Safe y firma con las 10 combinaciones 3-de-5 (off-chain y `checkNSignatures`; **solo lecturas**). PASS solo si todo coincide; incompleto = NOT TESTED; error = FAIL. Probado con procesos separados [V].
 - Cada archivo lleva un marcador `testnet-only` (red, rol, índice); claves importadas, de otra red, o con KDF débil se **rechazan**.
 - El deployer debe ser **reconocido por el operador**: `LAB_DEPLOYER_ADDRESS_ACK` = la dirección que financió; se comprueba contra el manifiesto público **antes** de usar la passphrase.
 - Cualquier variable de entorno con clave/mnemónico (`PRIVATE_KEY`, `*_PRIVATE_KEY`, `MNEMONIC`…) o de aspecto productivo (`PROD`/`MAINNET` + `KEY`/`RPC`…) **aborta** la ejecución.
@@ -114,10 +117,11 @@ Solo el deployer, desde un faucet público de Amoy (disponibilidad y límites po
 ## 8. Procedimiento (cuando esté aprobado)
 Cada paso termina con una comprobación; cualquier fallo detiene la ejecución.
 0. [OP] Revisar este plan y el informe de Fase 3; aprobar por escrito.
-1. [OP] En un PowerShell **limpio** (sin `PRIVATE_KEY` etc. en el entorno): `$env:LAB_KEYSTORE_PASSPHRASE = Read-Host "passphrase"` y `npm run keygen -- --network 80002`. Anotar la dirección del deployer.
+1. [OP] En un PowerShell **limpio** (sin `PRIVATE_KEY` etc. en el entorno): `npm run keygen -- --network 80002` (el programa pide la passphrase, oculta y dos veces). Anotar la dirección del deployer.
 2. [OP] Financiar **solo** esa dirección con ≈ 1 POL de testnet. `$env:LAB_DEPLOYER_ADDRESS_ACK = "<dirección del deployer>"`.
 3. `npm run preflight:amoy` inmediatamente antes (con `LAB_DEPLOYER_ADDRESS` y `LAB_MIN_DEPLOYER_BALANCE_WEI=300000000000000000`). Debe dar **GO**.
 4. En PowerShell: `$env:LAB_CHAIN_ID = "80002"`, `$env:LAB_RPC_URL = "<primario>"` y `npx tsx scripts/create-test-safe.ts`: predice la dirección, despliega el Safe 3/5 con los 5 propietarios del keystore y compara con la predicha.
+4b. `$env:LAB_SAFE_ADDRESS = "<Safe creado>"` y `npm run owners:recovery` (pide la passphrase): debe dar **PASS** (5 owners recuperados = manifiesto = owners on-chain; 10/10 subconjuntos 3-de-5). Solo lecturas; **no** usar `--execute` en Amoy (el script lo rechaza con un RPC no local).
 5. `scripts/deploy-test-contracts.ts` (LABX y TestBatch); registrar `codeHash` frente a `out/*.json`.
 6. Ejecutar un subconjunto acotado de CUS-002 en Amoy: TEST-003 a TEST-006, TEST-008 y TEST-009 con restauración. **[N/B] El arnés de pruebas con evidencia `network: Polygon Amoy` aún no existe** (hoy los tests CUS-002 corren sobre anvil local); hay que implementarlo antes de este paso.
 7. Negativas solo con `estimateGas`/`eth_call`. No ejecutar en Amoy: DELEGATECALL a `DelegateWriter`, módulos y guards.
@@ -129,11 +133,14 @@ Safe: `VERSION==1.4.1`, owners = 5 registrados, threshold 3, nonce esperado, sin
 Chain ID ≠ 80002 · hash de código distinto · discrepancia entre proveedores · preflight NO-GO · gas > 3× lo estimado · saldo inesperado · cualquier mensaje de la guarda o de la política de claves · dirección o clave que no sea del keystore de laboratorio · transacción no iniciada por el procedimiento.
 
 ## 11. Aprobaciones y estado de requisitos
-- [ ] Revisión de `PHASE_3_SECURITY_HARDENING_REPORT.md` y aprobación explícita de la siguiente fase **[OP]**
-- [x] Soporte MCOPY en Amoy verificado (preflight C07, 3 ejecuciones) [V]
+- [ ] Revisión de `PHASE_3_SECURITY_HARDENING_REPORT.md` (segunda pasada incluida) y aprobación explícita de la siguiente fase **[OP]**
+- [x] Soporte MCOPY en Amoy verificado (preflight C07, 4 ejecuciones) [V]
 - [x] Persistencia cifrada de claves de laboratorio implementada y probada [V]
 - [x] Validaciones fail-closed del deployer implementadas y probadas [V]
-- [x] Preflight con dos proveedores implementado y probado; GO real ×2 [V]
+- [x] Preflight con dos proveedores (incl. `eth_feeHistory`) implementado y probado con 23 tests; GO real ×3 (el último 10/10) [V]
+- [x] Passphrase por prompt en tiempo de ejecución, entorno borrado tras leerla, corrupción de keystore probada [V]
+- [x] Recuperación de los 5 owners entre procesos y 3-de-5 tras reiniciar, con veredicto honesto [V]
+- [ ] Probar el prompt de passphrase en una terminal real de Windows **[OP, manual; NOT TESTED]**
 - [ ] Generar el keystore y financiar el deployer con ≈ 1 POL de testnet **[OP]**
 - [ ] Decidir el par de RPC (recomendado publicnode + tenderly) **[OP]**
 - [ ] Implementar el arnés de ejecución con evidencia en Amoy (paso 6) y el asistente de ensayo con fork **[B]**

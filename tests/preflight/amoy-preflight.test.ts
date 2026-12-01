@@ -48,13 +48,13 @@ describe("amoy preflight: GO path", () => {
     expect(failing(r)).toEqual([]);
     expect(r.verdict).toBe("GO");
     expect(r.transactions_sent).toBe(0);
-    expect(r.checks.map((c) => c.id)).toEqual(["C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09"]);
+    expect(r.checks.map((c) => c.id)).toEqual(["C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10"]);
     for (const m of r.methods_used) expect(READ_ONLY_METHODS.has(m), m).toBe(true);
     expect([await a.head(), await b.head()]).toEqual(before); // automine: any transaction would have advanced the head
     expect(JSON.stringify(r)).not.toMatch(/0x[0-9a-f]{64}.*privateKey/i);
   }, 120_000);
 
-  it("deployer funding check (C10): passes when funded and consistent, fails when unfunded", async () => {
+  it("deployer funding check (C11): passes when funded and consistent, fails when unfunded", async () => {
     const a = await anvil();
     const funded = "0x00000000000000000000000000000000000d0001", empty = "0x00000000000000000000000000000000000d0002";
     await call(a.url, "anvil_setBalance", [funded, "0x" + (10n ** 18n).toString(16)]);
@@ -62,10 +62,10 @@ describe("amoy preflight: GO path", () => {
     const b = await anvil(["--fork-url", a.url]);
     const ok = await runAmoyPreflight({ primaryUrl: a.url, secondaryUrl: b.url, deployerAddress: funded, minDeployerBalanceWei: 10n ** 17n, ...fast });
     expect(ok.verdict).toBe("GO");
-    expect(ok.checks.find((c) => c.id === "C10")!.status).toBe("PASS");
+    expect(ok.checks.find((c) => c.id === "C11")!.status).toBe("PASS");
     const no = await runAmoyPreflight({ primaryUrl: a.url, secondaryUrl: b.url, deployerAddress: empty, minDeployerBalanceWei: 1n, ...fast });
     expect(no.verdict).toBe("NO-GO");
-    expect(failing(no)).toEqual(["C10"]);
+    expect(failing(no)).toEqual(["C11"]);
   }, 120_000);
 });
 
@@ -194,6 +194,63 @@ describe("amoy preflight: no-send guarantee", () => {
       expect(ops, forbidden).not.toContain(forbidden);
     }
   });
+});
+
+describe("amoy preflight: eth_feeHistory (C10)", () => {
+  /** Forwards to `upstream` but rewrites the eth_feeHistory response with `mutate`. */
+  async function tamper(upstream: string, mutate: (r: any) => void) {
+    const { createServer: http } = await import("node:http");
+    const calls = { feeHistory: 0 };
+    const server = http((req, res) => {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", async () => {
+        const up = await fetch(upstream, { method: "POST", headers: { "content-type": "application/json" }, body });
+        const json: any = await up.json();
+        const one = (rq: any, rs: any) => { if (rq.method === "eth_feeHistory") { calls.feeHistory++; if (rs.result) mutate(rs.result); } return rs; };
+        const rq = JSON.parse(body);
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify(Array.isArray(json) ? json.map((rs: any, i: number) => one(rq[i], rs)) : one(rq, json)));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    closers.push(() => server.close());
+    return { url: `http://127.0.0.1:${(server.address() as { port: number }).port}`, calls };
+  }
+
+  it("is exercised by the GO path and uses the eth_feeHistory method", async () => {
+    const { a, b } = await pair(30);
+    const r = await runAmoyPreflight({ primaryUrl: a.url, secondaryUrl: b.url, ...fast });
+    expect(r.checks.find((c) => c.id === "C10")!.status).toBe("PASS");
+    expect(r.methods_used).toContain("eth_feeHistory");
+    expect(r.checks.find((c) => c.id === "C10")!.detail).toMatch(/identical on both/);
+  }, 90_000);
+
+  it("a provider reporting a different fee history is NO-GO (and only C10 fails)", async () => {
+    const { a, b } = await pair(30);
+    const t = await tamper(b.url, (h) => { h.baseFeePerGas[1] = "0x" + (BigInt(h.baseFeePerGas[1]) + 1n).toString(16); });
+    const r = await runAmoyPreflight({ primaryUrl: a.url, secondaryUrl: t.url, ...fast });
+    expect(t.calls.feeHistory).toBeGreaterThan(0);
+    expect(r.verdict).toBe("NO-GO");
+    expect(failing(r)).toEqual(["C10"]);
+    expect(r.checks.find((c) => c.id === "C10")!.detail).toMatch(/differs/);
+  }, 90_000);
+
+  it("malformed, zero or out-of-range fee history is NO-GO", async () => {
+    const cases: [string, (h: any) => void, RegExp][] = [
+      ["short baseFee array", (h) => { h.baseFeePerGas.pop(); }, /malformed baseFeePerGas/],
+      ["zero baseFee", (h) => { h.baseFeePerGas[0] = "0x0"; }, /outside/],
+      ["ratio out of range", (h) => { h.gasUsedRatio[0] = 1.5; }, /gasUsedRatio/],
+      ["missing gasUsedRatio", (h) => { delete h.gasUsedRatio; }, /gasUsedRatio/],
+    ];
+    for (const [name, m, re] of cases) {
+      const { a, b } = await pair(30);
+      const t = await tamper(b.url, m);
+      const r = await runAmoyPreflight({ primaryUrl: a.url, secondaryUrl: t.url, ...fast });
+      expect(r.verdict, name).toBe("NO-GO");
+      expect(r.checks.find((c) => c.id === "C10")!.detail, name).toMatch(re);
+    }
+  }, 240_000);
 });
 
 describe("amoy preflight: transient provider errors", () => {

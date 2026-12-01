@@ -1,5 +1,5 @@
 import { getAddress } from "ethers";
-import type { DecodedCall } from "../decoder/decode.js";
+import { knownMultiSendAddresses, type DecodedCall } from "../decoder/decode.js";
 
 export interface Policy {
   /** Allowed ERC-20 token contracts. */
@@ -17,6 +17,17 @@ export interface Policy {
   maxApproval?: bigint;
   /** Zero-amount transfers are address-poisoning vectors; refused unless explicitly allowed. */
   allowZeroTransfers?: boolean;
+  /**
+   * Targets a DELEGATECALL may go to when allowDelegateCall is true (default: the canonical Safe MultiSend /
+   * MultiSendCallOnly). A DELEGATECALL runs foreign code with the Safe's storage and funds, so "allowed" never means
+   * "to any address".
+   */
+  delegateCallTargets?: string[];
+  /**
+   * enableModule / setGuard / setModuleGuard / setFallbackHandler stay refused even when allowAdmin is true: a module
+   * executes without owner signatures, a guard or fallback handler can lock or hijack the Safe.
+   */
+  allowModulesAndGuards?: boolean;
 }
 
 export interface Finding {
@@ -24,21 +35,27 @@ export interface Finding {
   detail: string;
 }
 
+const MODULE_GUARD_FALLBACK = ["safe.enableModule", "safe.setGuard", "safe.setModuleGuard", "safe.setFallbackHandler"];
+
 /** Returns findings; empty array means the decoded transaction satisfies the policy. */
 export function evaluatePolicy(d: DecodedCall, p: Policy): Finding[] {
   const f: Finding[] = [];
   const leaf = d.kind === "multisend" ? d.inner ?? [] : [d];
   if (d.kind === "multisend" && leaf.length > (p.maxBatchSize ?? 25)) f.push({ rule: "batch-too-large", detail: `${leaf.length} inner calls > ${p.maxBatchSize ?? 25}` });
   if (d.kind === "multisend" && leaf.length === 0) f.push({ rule: "empty-batch", detail: "MultiSend with no inner calls" });
-  if (d.operation === 1 && d.kind !== "multisend") f.push({ rule: "no-delegatecall", detail: `DELEGATECALL to ${d.to}` });
-  if (d.kind === "multisend" && d.flags.includes("DELEGATECALL") && d.risk === "critical") f.push({ rule: "no-delegatecall", detail: `DELEGATECALL to unknown multisend ${d.to}` });
+  const delegateTargets = (p.delegateCallTargets ?? knownMultiSendAddresses()).map(getAddress);
   const tokens = p.tokens.map(getAddress);
   const recips = p.recipients.map(getAddress);
   for (const c of leaf) {
-    if (c.operation === 1 && !p.allowDelegateCall) f.push({ rule: "no-delegatecall", detail: `inner DELEGATECALL to ${c.to}` });
+    if (c.operation === 1) {
+      if (!p.allowDelegateCall) f.push({ rule: "no-delegatecall", detail: `DELEGATECALL to ${c.to}` });
+      else if (!delegateTargets.includes(getAddress(c.to))) f.push({ rule: "delegatecall-target-not-allowed", detail: `DELEGATECALL to ${c.to}` });
+    }
     if (c.kind.startsWith("safe.") && !p.allowAdmin) f.push({ rule: "no-admin", detail: c.kind });
+    if (MODULE_GUARD_FALLBACK.includes(c.kind) && !p.allowModulesAndGuards) f.push({ rule: "no-module-guard-fallback", detail: c.kind });
     if (c.kind === "unknown") f.push({ rule: "no-unknown-call", detail: `${c.to} ${c.args.selector ?? ""}` });
-    if (c.kind === "eth.transfer" && c.value > 0n) f.push({ rule: "no-native-value", detail: `${c.value} wei to ${c.to}` });
+    // native value is refused for EVERY kind: plain sends, and msg.value riding on token/admin/unknown calls
+    if (c.value > 0n) f.push({ rule: "no-native-value", detail: `${c.value} wei with ${c.kind} to ${c.to}` });
     if (c.kind === "erc20.approve" && !p.allowApprovals) f.push({ rule: "no-approve", detail: `approve ${c.args.spender}` });
     if (c.kind === "erc20.permit" && !p.allowApprovals) f.push({ rule: "no-permit", detail: `permit spender ${c.args.spender} value ${c.args.value}` });
     if (c.flags.includes("UNLIMITED_ALLOWANCE") && !p.allowApprovals) f.push({ rule: "no-unlimited-allowance", detail: c.kind });

@@ -98,7 +98,7 @@ const SENDERS = /sendTransaction|executeTransaction|createSafeDeploymentTransact
 for (const f of files.filter((x) => /^(src|scripts)\/.*\.ts$/.test(x))) {
   const t = text(f);
   if (!SENDERS.test(t)) continue;
-  const guarded = /assertChainIdAllowed|createGuardedProvider|loadLabConfig|labRuntime/.test(t) || f.startsWith("src/security/");
+  const guarded = /assertChainIdAllowed|assertGuarded|createGuardedProvider|loadLabConfig|labRuntime/.test(t) || f.startsWith("src/security/");
   add("tx-paths", guarded ? "INFO" : "WARNING", `${f} can send transactions: ${guarded ? "guard referenced" : "NO direct guard reference (relies on caller)"}`);
 }
 
@@ -134,6 +134,10 @@ add("gitignore", "INFO", "secret-like paths are ignored");
     // encrypted keystores must never be committed either
     if (/"(?:Crypto|crypto)"\s*:\s*\{/.test(t) && /"(?:kdf|ciphertext)"/.test(t)) add("keys", "CRITICAL", `${f}: looks like an (encrypted) keystore JSON`);
     if (!f.startsWith("tests/") && /LAB_KEYSTORE_PASSPHRASE\s*[=:]\s*["']?[A-Za-z0-9!#$%^&*_-]{8,}/.test(t) && !/Read-Host|<your/.test(t)) add("keys", "CRITICAL", `${f}: hard-coded keystore passphrase`);
+  }
+  // the passphrase may be read ONLY by src/security/passphrase.ts (prompt / scrubbed env); never elsewhere in src or scripts
+  for (const f of files.filter((x) => /^(src|scripts)\/.*\.ts$/.test(x) && x !== "src/security/passphrase.ts" && x !== "scripts/audit.ts")) {
+    if (/process\.env\.LAB_KEYSTORE_PASSPHRASE|env\[\s*["']LAB_KEYSTORE_PASSPHRASE["']\s*\]/.test(text(f))) add("keys", "CRITICAL", `${f}: reads LAB_KEYSTORE_PASSPHRASE directly (must go through readPassphrase)`);
   }
   const ex = text(".env.example").split("\n").filter((l) => !/^\s*#/.test(l));
   for (const l of ex) if (/(PRIVATE_?KEY|MNEMONIC|SEED|PASSPHRASE|PASSWORD|SECRET)/i.test(l)) add("keys", "CRITICAL", `.env.example defines a secret-like variable: ${l.trim().slice(0, 40)}`);

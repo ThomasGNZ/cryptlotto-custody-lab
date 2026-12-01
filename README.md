@@ -33,7 +33,7 @@ Scripts (need a running anvil with `LAB_CHAIN_ID=31337 LAB_RPC_URL=http://127.0.
 `deploy-test-contracts.ts`, `create-test-safe.ts`, `generate-test-transactions.ts`, `verify-signatures.ts`.
 
 ## Keys, deployer and Amoy preflight (Phase 3)
-Local runs use throwaway in-memory keys. For Amoy: `npm run keygen -- --network 80002` (encrypted keystores under git-ignored `.lab-keys/`, passphrase only via `LAB_KEYSTORE_PASSPHRASE`), fund only the deployer, set `LAB_DEPLOYER_ADDRESS_ACK`, then `npm run preflight:amoy` (read-only, two independent RPCs). Details and limits: `docs/SECURITY.md`, `docs/AMOY_EXECUTION_PLAN.md`. Nothing has been executed on Amoy.
+Local runs use throwaway in-memory keys. For Amoy: `npm run keygen -- --network 80002` (encrypted keystores under git-ignored `.lab-keys/`, passphrase asked at run time, never stored), fund only the deployer, set `LAB_DEPLOYER_ADDRESS_ACK`, then `npm run preflight:amoy` (read-only, two independent RPCs) and, after a restart, `npm run owners:recovery` (recovers the 5 owners and checks every 3-of-5 signing subset; read-only). Details and limits: `docs/SECURITY.md`, `docs/AMOY_EXECUTION_PLAN.md`. Nothing has been executed on Amoy.
 
 ## Layout
 `contracts/` lab contracts + mocks, `script/` guarded Foundry deploys, `src/` safe, eip712, decoder, security, hardware, evidence,
