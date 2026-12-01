@@ -1,6 +1,6 @@
 # Auditoría de secretos en el historial de Git
 
-Fecha: 2026-12-01 · Repositorio: `cryptlotto-custody-lab` · HEAD analizado: `47a2b5b` + cambios en staging de esta fase · Herramienta: `scripts/scan-history.ts` (solo lectura) → `evidence/reports/secret-history-scan.json`.
+Fecha: 2026-12-01 · Repositorio: `cryptlotto-custody-lab` · HEAD analizado: `6f9df9a` (re-escaneo posterior al commit; el primer escaneo se hizo sobre `47a2b5b` + staging) · Herramienta: `scripts/scan-history.ts` (solo lectura) → `evidence/reports/secret-history-scan.json`.
 
 > Revisión interna con una herramienta propia, **no una auditoría externa**. **No se imprimió ni se guardó ningún valor secreto**: el informe contiene solo detector, ruta, commit corto, número de línea y una huella SHA-256 de 10 caracteres. No se encontró ninguna clave real, así que **no hubo que detenerse ni rotar nada** (el procedimiento de contingencia está en la sección 7).
 
@@ -66,3 +66,6 @@ En una **rama temporal local** (borrada después, nunca empujada) planté 4 valo
 
 ## 8. Recomendaciones
 Ejecutar `npx tsx scripts/scan-history.ts` antes de cada push (hook local opcional); activar secret scanning y push protection en GitHub **[OP]**; mantener claves de laboratorio solo en `.lab-keys/` (ignorado); no sustituir `lib/forge-std` por un fork con claves propias.
+
+## 9. Re-escaneo posterior al commit `6f9df9a` (2026-12-01)
+Mismo escáner sobre **todo** el historial incluido `6f9df9a`: **5 commits**, 399 objetos, 297 blobs, 195 rutas que han existido (20 eliminadas), mensajes de commit, 17 objetos no alcanzables (copias en staging). Clases: 136 hashes, 7 públicas de Anvil, 6 constantes desechables de test, 4 no-credencial, 4 vectores sintéticos, 2 constantes de terceros; **0 reales y 0 por revisar**. Sin `.env`, sin keystores, sin mnemónicos propios, sin tokens ni credenciales reales; el commit `6f9df9a` (32 archivos) no contiene nombres sensibles ni líneas con patrones de secreto. Detalle: `PHASE_3_5_INDEPENDENT_AUDIT.md` §11.2-11.3. **Estado: PASS.**

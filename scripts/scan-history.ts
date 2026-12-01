@@ -231,6 +231,8 @@ const report = {
   ],
 };
 mkdirSync(resolve(ROOT, "evidence/reports"), { recursive: true });
-writeFileSync(resolve(ROOT, "evidence/reports/secret-history-scan.json"), JSON.stringify(report, null, 2));
+// `--out <path>` writes elsewhere (e.g. a verification run that must not dirty the working tree)
+const outArg = process.argv.indexOf("--out");
+writeFileSync(outArg >= 0 ? resolve(process.argv[outArg + 1]) : resolve(ROOT, "evidence/reports/secret-history-scan.json"), JSON.stringify(report, null, 2));
 console.log(JSON.stringify({ coverage: report.coverage, totals_by_class: byClass, real_finding_count: real.length, sensitive_file_names: sensitiveNames.length, tracked_but_ignored: trackedButIgnored.length, verdict: report.verdict }, null, 2));
 process.exit(real.length ? 1 : 0);

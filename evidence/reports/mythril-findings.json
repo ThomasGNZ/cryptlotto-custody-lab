@@ -1,0 +1,84 @@
+{
+  "tool": "Mythril v0.24.8 (official Docker image mythril/myth:latest, 1.02 GB, image id 49e11758e359; container run with --network none)",
+  "previous_status": "BLOCKED on 2026-12-01 morning: pip install failed on Windows (pyethash, blake2b-py need Rust/C toolchain) and the Docker daemon was not running. The daemon became available later the same day, so Mythril was run via Docker.",
+  "command": "docker run --rm --network none -v <dir>:/w mythril/myth analyze --bin-runtime -f /w/<Contract>.runtime.hex --execution-timeout 150 --max-depth 24 -o json",
+  "input": "RUNTIME bytecode from `forge build` (out/*.json deployedBytecode); no source mapping; constructors not analysed",
+  "limitations": [
+    "Bytecode-only analysis: findings show the function selector, not source lines",
+    "execution-timeout 150 s and max-depth 24: TestToken and TestBatch reached the time limit (156-158 s), so 'no further issues' is NOT an exhaustive proof for them",
+    "Each contract analysed standalone: DelegateWriter's danger exists only when DELEGATECALLed by a Safe (slot 0 overwrite) and is not modelled by this run",
+    "Mythril exit code 1 means issues were reported; 0 means none",
+    "Third-party OpenZeppelin code inside TestToken is part of the analysed bytecode"
+  ],
+  "generated_at": "2026-12-01T19:04:55.280Z",
+  "totals": {
+    "contracts": 5,
+    "issues": 2,
+    "high_or_medium": 0
+  },
+  "contracts": {
+    "TestToken": {
+      "runtime_bytes": 3928,
+      "exit_code": 1,
+      "seconds": 158,
+      "reached_execution_timeout": true,
+      "success": true,
+      "error": null,
+      "issues": [
+        {
+          "swc_id": "116",
+          "severity": "Low",
+          "title": "Dependence on predictable environment variable",
+          "function": "_function_0xd505accf",
+          "verdict": "TRUE, expected behaviour (accepted)",
+          "disposition": "ERC-2612 permit() must compare `deadline` with block.timestamp; miner timestamp manipulation (seconds) cannot meaningfully extend an allowance signature's validity. Standard OpenZeppelin behaviour."
+        }
+      ]
+    },
+    "TestBatch": {
+      "runtime_bytes": 2038,
+      "exit_code": 0,
+      "seconds": 156,
+      "reached_execution_timeout": true,
+      "success": true,
+      "error": null,
+      "issues": []
+    },
+    "MockModule": {
+      "runtime_bytes": 551,
+      "exit_code": 1,
+      "seconds": 28,
+      "reached_execution_timeout": false,
+      "success": true,
+      "error": null,
+      "issues": [
+        {
+          "swc_id": "107",
+          "severity": "Low",
+          "title": "External Call To User-Supplied Address",
+          "function": "_function_0xf5c3dcfa",
+          "verdict": "TRUE, intentional (mock)",
+          "disposition": "MockModule.exec(safe, to, data) deliberately forwards a caller-chosen call: it demonstrates that an enabled module bypasses the owner quorum (TEST-012). Never to be enabled on a real Safe."
+        }
+      ]
+    },
+    "MockGuard": {
+      "runtime_bytes": 1062,
+      "exit_code": 0,
+      "seconds": 18,
+      "reached_execution_timeout": false,
+      "success": true,
+      "error": null,
+      "issues": []
+    },
+    "DelegateWriter": {
+      "runtime_bytes": 156,
+      "exit_code": 0,
+      "seconds": 7,
+      "reached_execution_timeout": false,
+      "success": true,
+      "error": null,
+      "issues": []
+    }
+  }
+}

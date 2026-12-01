@@ -10,7 +10,7 @@ Updated 2026-12-01 (Phase 3.5 audit; see docs/PHASE_3_5_EXECUTION_STATUS.md). Co
 | npm run test:report (all vitest) | **236 passed, 0 failed** in 28 files |
 | npm run test:security | 72 passed |
 | scripts/audit.ts (internal static audit, not external) | 0 critical, 0 warning, 20 info |
-| Slither 0.11.6 | 11 results, none exploitable (1 Medium = justified false positive); Mythril BLOCKED (not installable here) |
+| Slither 0.11.6 | 11 results, none exploitable (1 Medium = justified false positive); Mythril v0.24.8 (Docker) run: 2 Low accepted, 0 High/Medium, time limit reached on 2 contracts |
 | Full Git history secret scan | 0 real secrets (docs/SECRET_HISTORY_AUDIT.md) |
 | Windows TTY manual test | NOT TESTED (operator must run it) |
 | Evidence records (CUS-002) | 17: 15 PASS, 2 NOT TESTED (TEST-015 and TEST-018 in full); 0 claim hardware |
@@ -32,7 +32,7 @@ Updated 2026-12-01 (Phase 3.5 audit; see docs/PHASE_3_5_EXECUTION_STATUS.md). Co
 | Phase 3 hardening, first pass (2026-11-30) | Encrypted keystores, fail-closed env/deployer, Amoy read-only preflight (commit `edeab31`). |
 | Phase 3 hardening, second pass (2026-12-01) | Run-time passphrase prompt, owner recovery across processes (all 10 three-of-five subsets), fee-history preflight check, device-owner binding, policy completion (this entrega): 12 more defects/gaps fixed (H-13..H-23). |
 
-| Phase 3.5 audit (2026-12-01) | Slither, history scan, recovery re-audit (threshold/nonce defects fixed), Amoy harness design, fork rehearsal design, manual TTY guide. Not committed yet at the time of writing. |
+| Phase 3.5 audit (2026-12-01) | Slither, history scan, recovery re-audit (threshold/nonce defects fixed), Amoy harness design, fork rehearsal design, manual TTY guide. Committed locally as 6f9df9a (not pushed). |
 
 ## Not done / blocked
 - Polygon Amoy execution: not started; needs your explicit approval, the operator actions (keygen, funding, ack) and an Amoy evidence harness (BLOCKED, not implemented).

@@ -1,6 +1,6 @@
 # Fase 3.5: auditoría independiente y validación final
 
-Fecha: 2026-12-01 · Base: `47a2b5b` (publicado) + cambios de esta fase (sin commitear en el momento de escribir) · Entorno: Windows 11, Node 24.19.0, Foundry 1.10.1, Python 3.11.9, anvil local.
+Fecha: 2026-12-01 · Base: `47a2b5b` (publicado); esta fase está commiteada en `6f9df9a` (local, sin push) · Entorno: Windows 11, Node 24.19.0, Foundry 1.10.1, Python 3.11.9, anvil local.
 
 > **Esto no es una auditoría externa.** "Independiente" significa aquí: herramientas de terceros (Slither) y pruebas adversarias nuevas, escritas para **intentar romper** lo existente. Quien las ejecuta es el mismo equipo que construyó el laboratorio, con las limitaciones que eso implica. No se desplegó nada en Amoy, no se envió ninguna transacción (ni a Amoy ni al fork), no se usó Mainnet, ni fondos reales, ni claves productivas; no se tocó CryptLotto de producción; no se compró ni simuló hardware. No se añadieron funcionalidades: los únicos cambios de código son correcciones de lo que la auditoría encontró (sección 7).
 
@@ -10,7 +10,7 @@ Clasificación: **PASS / FAIL / BLOCKED / NOT TESTED**.
 | # | Objetivo | Estado | Nota |
 |---|---|---|---|
 | 1a | Slither | **PASS** (ejecutado) | 11 resultados, 0 explotables; 1 Medium = falso positivo **justificado** |
-| 1b | Mythril | **BLOCKED** | no instalable en este equipo (causa exacta en 1.2) |
+| 1b | Mythril | **PASS (ejecutado, con límites)** | v0.24.8 vía Docker; 2 resultados Low aceptados, ninguno explotable; TestToken y TestBatch alcanzaron el límite de tiempo (no exhaustivo). Estaba BLOCKED por la mañana (ver 1.2) |
 | 1c | Revisión manual de contratos | **PASS** (revisado) | sin fallos de control de acceso ni reentrancy con impacto; comportamientos inseguros **intencionales** documentados |
 | 2 | Historial Git y secretos | **PASS** | 0 secretos reales; 1 hueco de `.gitignore` corregido. Ver `docs/SECRET_HISTORY_AUDIT.md` |
 | 3 | Prueba manual en terminal real de Windows | **NOT TESTED** | guía y plantilla preparadas; la ejecuta el operador |
@@ -33,10 +33,22 @@ Clasificación: **PASS / FAIL / BLOCKED / NOT TESTED**.
 | SL-10, 11 | constable-states / immutable-states | Optimization | `MockGuard` | Verdadero, solo optimización de gas en un mock |
 **Sin hallazgos High; el único Medium es un falso positivo justificado.** `TestToken` no tiene hallazgos. Alcance excluido: OpenZeppelin 5.6.1 y forge-std (terceros), `test/` y `script/` (el modo Foundry de Slither no los compila; `DeployTestContracts.s.sol` y su guarda de cadena se revisaron a mano y tienen su prueba en `test/DeployGuard.t.sol`).
 
-### 1.2 Mythril (BLOCKED)
-- `pip install mythril` en el venv: **falló** al construir las ruedas `pyethash` y `blake2b-py` (requiere Rust/maturin y compilador C; no disponibles en este Windows).
-- Alternativa Docker (`mythril/myth`): Docker Desktop está instalado pero el **daemon no arranca** (`docker desktop start` sin éxito; la tubería `dockerDesktopLinuxEngine` no existe).
-- **No se sustituyó por otra herramienta presentándola como Mythril.** Para desbloquearlo: iniciar Docker Desktop (o WSL2) y ejecutar `docker run -v <repo>:/w mythril/myth analyze /w/contracts/TestBatch.sol --solc-json …`, o instalar Rust y las herramientas de compilación de C. Los contratos son pequeños y sin cambios de estado complejos, por lo que el valor esperado es bajo, pero **NO se ha ejecutado**.
+### 1.2 Mythril (ejecutado en la verificación final; antes BLOCKED)
+**Historial honesto:** por la mañana figuraba **BLOCKED**: `pip install mythril` falló en Windows (ruedas `pyethash` y `blake2b-py`, requieren Rust y compilador C) y el daemon de Docker no estaba activo. Durante las verificaciones finales el daemon de Docker Desktop estaba disponible, se descargó la imagen oficial `mythril/myth` (1,02 GB) y **se ejecutó**. El informe anterior que decía "BLOCKED" era correcto en ese momento y se corrige aquí.
+
+- **Herramienta:** Mythril v0.24.8, contenedor con `--network none` (análisis sin red).
+- **Entrada:** bytecode **runtime** de los 5 contratos del laboratorio (`forge build`), sin mapeo a código fuente; no se analizan los constructores.
+- **Parámetros:** `--execution-timeout 150 --max-depth 24`.
+- **Resultados** (`evidence/reports/mythril-findings.json`):
+
+| Contrato | Resultado | Duración | Notas |
+|---|---|---|---|
+| TestToken | 1 Low: SWC-116 "dependencia de variable de entorno" en `permit` (selector `0xd505accf`) | 158 s (**límite de tiempo alcanzado**) | **Esperado y aceptado**: ERC-2612 compara `deadline` con `block.timestamp`; la manipulación de segundos del minero no amplía de forma útil una firma de allowance. Comportamiento estándar de OpenZeppelin |
+| TestBatch | 0 | 156 s (**límite de tiempo alcanzado**) | el bucle sobre `ops` genera explosión de estados: ausencia de resultados **no es una prueba exhaustiva** |
+| MockModule | 1 Low: SWC-107 "llamada externa a dirección proporcionada por el usuario" en `exec` | 28 s | **Intencional** (mock): demuestra que un módulo habilitado salta el quórum (TEST-012) |
+| MockGuard | 0 | 18 s | — |
+| DelegateWriter | 0 | 7 s | analizado en solitario: su peligro (sobrescribir el slot 0) solo existe cuando un Safe lo llama por DELEGATECALL, y esa situación no se modela |
+**Sin hallazgos High ni Medium.** Limitaciones: análisis de bytecode, tiempo limitado, contratos analizados por separado; no sustituye a una revisión manual ni a fuzzing.
 
 ### 1.3 Revisión manual (permisos, llamadas externas, reentrancy, control de acceso)
 | Contrato | Control de acceso | Llamadas externas / reentrancy | Observaciones |
@@ -47,7 +59,7 @@ Clasificación: **PASS / FAIL / BLOCKED / NOT TESTED**.
 | `MockGuard` | sin setters tras el constructor | vista pura | bloquea DELEGATECALL y un destino; `checkAfterExecution` vacío; puede dejar un Safe inutilizable si se deniega un destino necesario |
 | `DelegateWriter` | — | `sstore(0, v)` | **Destructivo por diseño** (TEST-010) |
 | `DeployTestContracts.s.sol` | — | — | revierte salvo en 31337/80002 |
-No se encontraron: reentrancy explotable, desbordamientos (0.8.28), `selfdestruct`, `tx.origin`, llamadas de bajo nivel sin comprobar ni dependencias de tiempo. **No se hizo**: fuzzing/invariantes, verificación formal, análisis de bytecode ni Mythril.
+No se encontraron: reentrancy explotable, desbordamientos (0.8.28), `selfdestruct`, `tx.origin` ni llamadas de bajo nivel sin comprobar; la única dependencia de tiempo es la comparación de `deadline` con `block.timestamp` en `permit` (OpenZeppelin ERC-2612, esperada; también la señala Mythril, SWC-116). **No se hizo**: fuzzing/invariantes ni verificación formal.
 
 ## 2. Historial Git y secretos → **PASS**
 Detalle en `docs/SECRET_HISTORY_AUDIT.md`: 4 commits, 282 blobs, 20 rutas eliminadas, mensajes de commit y objetos no alcanzables; **0 secretos reales**. Hallazgo **F35-01**: `keystore.json` no estaba ignorado (corregido y vigilado por sondas). La prueba de mutación (clave, frase BIP-39, PEM y token plantados en una rama temporal) detectó los 4 sin imprimir ningún valor.
@@ -80,7 +92,7 @@ Procedimiento en el diseño (sección 12). Viabilidad comprobada **solo con lect
 | F35-02 | Media-alta | Recuperación de owners: un Safe con threshold 1 o 2 y los owners correctos se registraba PASS | **Corregido** (+7 tests) |
 | F35-03 | Media | Recuperación: el nonce no se leía ni verificaba | **Corregido** |
 | F35-04 | Info | Slither: 11 resultados, ninguno explotable; SL-01 falso positivo justificado | Documentado |
-| F35-05 | Info | Mythril no se pudo ejecutar | **BLOCKED** |
+| F35-05 | Info | Mythril: BLOCKED por la mañana (pip y Docker); **ejecutado** en la verificación final al disponer del daemon de Docker: 2 Low aceptados (SWC-116 en `permit`, SWC-107 en el mock) | Ejecutado |
 | F35-06 | Info | El informe de fork-preflight podía confundirse con una ejecución real | Renombrado |
 | F35-07 | Info | Residuos locales: 59 objetos huérfanos (mis pruebas de mutación) en la base de datos de git | Podados; nunca se empujaron |
 
@@ -96,11 +108,11 @@ Procedimiento en el diseño (sección 12). Viabilidad comprobada **solo con lect
 | Evidencias CUS-002 | `npm run evidence:report` | 17 registros: 15 PASS, 2 NOT TESTED; 56/56 hardware NOT TESTED |
 | Manual TTY | `npm run manual:tty:check` | **NOT TESTED (código 2)** |
 | Slither | ver 1.1 | ejecutado, 11 resultados triados |
-| Mythril | ver 1.2 | **BLOCKED** |
+| Mythril | ver 1.2 | **PASS (ejecutado, con límites)**: 2 Low aceptados |
 
 ## 9. Riesgos pendientes
 1. Prompt oculto en TTY real de Windows **NOT TESTED** (manual, tuyo).
-2. Mythril no ejecutado; sin fuzzing ni verificación formal de los contratos.
+2. Mythril ejecutado con límite de tiempo (TestToken y TestBatch: resultado no exhaustivo); **sin fuzzing ni invariantes** (Echidna y Medusa no instalados) y **sin verificación formal** (Halmos y Certora no instalados): pendientes.
 3. Sin arnés de ejecución en Amoy (solo diseño) ni ensayo completo con fork.
 4. Las claves de laboratorio siguen siendo de software (no HSM); claves y passphrase en memoria durante la ejecución.
 5. La política off-chain es consultiva; limitaciones en `docs/POLICY_ENGINE.md`.
@@ -115,6 +127,43 @@ Procedimiento en el diseño (sección 12). Viabilidad comprobada **solo con lect
 | B-3 | Prueba manual TTY ejecutada por el operador y registrada (PASS) | **[OP]** |
 | B-4 | Generar keystore, financiar el deployer (≈ 1 POL de testnet), fijar `LAB_DEPLOYER_ADDRESS_ACK`, elegir RPC | **[OP]** |
 | B-5 | Implementar el validador, el arnés y el ensayo con fork (sin envío a Amoy hasta aprobación) | **BLOCKED** (pendiente de tu aprobación) |
-| B-6 | Mythril (opcional): iniciar Docker/WSL o instalar Rust | **BLOCKED** |
+| B-6 | ~~Mythril~~: resuelto (ejecutado); quedan opcionales fuzzing/invariantes y verificación formal | opcional |
 
 **No avanzo a Amoy ni a la fase siguiente.** Espero tu revisión y tu aprobación expresa.
+
+## 11. Verificaciones finales posteriores al commit `6f9df9a` (2026-12-01)
+Solicitadas antes de cualquier push. Nada de lo siguiente envió transacciones ni usó red de escritura; el Mythril se ejecutó con `--network none`.
+
+### 11.1 Documentos
+`PHASE_3_5_EXECUTION_STATUS.md`, `PHASE_3_5_INDEPENDENT_AUDIT.md` y `EXECUTION_STATUS.md` ya reflejan que la fase está commiteada en `6f9df9a` (solo local) y que Mythril se ejecutó. **PASS**.
+
+### 11.2 Escaneo de todo el historial, incluido `6f9df9a` → **PASS (0 hallazgos reales)**
+Cobertura: **5 commits**, 399 objetos, 297 blobs (todos leídos como texto), 195 rutas que han existido, 20 eliminadas, mensajes de commit y 17 objetos no alcanzables (copias intermedias en staging, también analizadas). Resultados por clase: 136 hashes/valores no clave, 7 claves/frases **públicas** de Anvil, 6 constantes desechables de test, 4 no-credencial, 4 vectores sintéticos, 2 constantes públicas de terceros (forge-std); **0 reales, 0 por revisar**.
+
+| Comprobación pedida | Resultado |
+|---|---|
+| Claves privadas | **PASS**: ninguna real; las 7 coincidencias son la clave pública de Anvil (en tests de forge-std ya eliminados, en tests propios que prueban su rechazo y en la lista del escáner) |
+| Mnemonics | **PASS**: solo la frase pública `test … junk` de Anvil/Hardhat; ninguna otra frase BIP-39 con checksum válido |
+| Passphrases | **PASS**: 6 constantes desechables **solo en `tests/`**; ningún literal de passphrase fuera de tests |
+| Tokens y credenciales | **PASS**: 0 reales (GitHub, AWS, Google, Slack, JWT, URL con credenciales, `Bearer`, claves de API); 4 vectores sintéticos y 2 constantes upstream de forge-std |
+| Archivos `.env` | **PASS**: nunca existió un `.env` en el historial (solo `.env.example` con marcadores); `HEAD` no contiene `.env` ni `.lab-keys/` |
+| Keystores | **PASS**: ningún keystore ni estructura de keystore en el historial (nombres de archivo y contenido); `.lab-keys/` y `keystore*.json` están ignorados (sondas) |
+| Secretos en archivos eliminados | **PASS**: 20 rutas eliminadas, todas de `lib/forge-std/test/`; solo contienen la clave/frase públicas y vectores de forge-std |
+El escáner ahora acepta `--out <ruta>` para escribir el informe fuera del árbol de trabajo (así una verificación no ensucia `git status`).
+
+### 11.3 El commit `6f9df9a` no contiene archivos sensibles → **PASS**
+32 archivos; **ningún** nombre sensible (`.env`, keystores, `*.pem`, `*.key`, `UTC--`, `wallet*.json`, mnemónicos, semillas); 0 líneas añadidas con PEM, `ghp_`, `AKIA`, `xox*-` o `"ciphertext"`; 17 valores hex de 32 bytes añadidos (hashes de transacción y código en informes de evidencia, todos clasificados por el escáner como no-clave); 0 archivos rastreados que coincidan con `.gitignore`.
+
+### 11.4 Slither y Mythril: ejecutado / no disponible / pendiente
+| Herramienta o análisis | Estado | Detalle |
+|---|---|---|
+| **Slither 0.11.6** | **EJECUTADO** (2 veces) | La re-ejecución dio exactamente los mismos **11 resultados** (1 Medium, 7 Low, 1 Info, 2 Optimization) que `slither-findings.json`: **conjunto idéntico**. El proceso termina con código 127 pero con `success: true` y el JSON completo; el código de salida no afecta a los resultados |
+| **Mythril v0.24.8** | **EJECUTADO** (Docker) | 5 contratos, 2 Low aceptados, 0 High/Medium; TestToken y TestBatch alcanzaron el límite de tiempo. Antes BLOCKED (ver 1.2) |
+| Echidna, Medusa (fuzzing/invariantes) | **No disponibles** (no instalados) | análisis **pendiente** |
+| Halmos, Certora (verificación formal) | **No disponibles** (no instalados) | análisis **pendiente** |
+| Aderyn | **No disponible** (no instalado) | opcional, pendiente |
+| Revisión manual de contratos | **Hecha** | sección 1.3 |
+| Contratos de terceros (OpenZeppelin 5.6.1, forge-std) | **Fuera de alcance** de los findings | |
+
+### 11.5 `git status`
+Se confirma al terminar esta verificación (tras el commit de estos cambios): el árbol debe quedar **limpio** y la rama **un commit por delante o más de `origin/master`, sin push**.
