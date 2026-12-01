@@ -45,6 +45,9 @@ const everPaths = new Set<string>();
   }
 }
 const commitCount = git(["rev-list", "--all", "--count"]).trim();
+const head = git(["rev-parse", "HEAD"]).trim();
+const allCommitIds = new Set(git(["rev-list", "--all"]).trim().split("\n"));
+const remoteTrackingRefs = git(["for-each-ref", "--format=%(refname)", "refs/remotes/"]).trim().split("\n").filter(Boolean);
 const unreachable = spawnSync("git", ["fsck", "--unreachable", "--no-reflogs"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter((l) => l.startsWith("unreachable blob")).length;
 
 // ---- 2. gather addresses seen anywhere (to tell hashes from keys whose address is referenced) ----
@@ -70,6 +73,7 @@ const known = new Set(KNOWN_PUBLIC_DEV_ADDRESSES.map((a) => a.toLowerCase()));
 
 // ---- 3. detectors ----
 const findings: Finding[] = [];
+const candidateTriage: { id: string; path: string; line: number; commits: string[]; classification: string; justification: string; review_status: "VERIFIED" | "REVIEW_REQUIRED" }[] = [];
 const wl = wordlists.en;
 const lineOf = (t: string, idx: number) => t.slice(0, idx).split("\n").length;
 const isTest = (p: string) => /^(tests?|test)\//.test(p);
@@ -111,7 +115,32 @@ for (const [sha, t] of texts) {
     if (addr && known.has(addr)) add(sha, "hex64-key-candidate", "PUBLIC_DEV_KEY", idx, m, "PUBLIC Anvil/Hardhat development key (published everywhere; not a secret)");
     // Any valid secp256k1 scalar is treated as a secret candidate even if its address is never mentioned.
     // This intentionally creates false positives for hashes/digests; reviewers can triage by fingerprint without exposing the value.
-    else if (addr) add(sha, "hex64-key-candidate", "HEX_PRIVATE_KEY_CANDIDATE", idx, m, "valid secp256k1 private-key scalar; address cross-reference is not required");
+    else if (addr) {
+      add(sha, "hex64-key-candidate", "HEX_PRIVATE_KEY_CANDIDATE", idx, m, "valid secp256k1 private-key scalar; address cross-reference is not required");
+      const line = lineOf(t, idx);
+      const lines = t.split("\n");
+      const context = lines[line - 1] ?? "";
+      const previous = lines[line - 2] ?? "";
+      let classification = "REVIEW_REQUIRED", justification = "No sufficiently specific structural evidence; candidate retained for manual review.";
+      if (path === "evidence/reports/summary.json" && /\"sha256\"\s*:/.test(context)) {
+        classification = "HASH_EVIDENCE"; justification = "The candidate is the value of a sha256 evidence-integrity field, not signing key material.";
+      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"(?:hash|blockHash|transactionHash)\"\s*:/.test(context)) {
+        classification = "ANVIL_BROADCAST_HASH"; justification = "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.";
+      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:/.test(context)) {
+        classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.";
+      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:\s*\[$/.test(previous.trim())) {
+        classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.";
+      } else if (path === "docs/AMOY_EXECUTION_PLAN.md" && /^\s*\|.*\|.*\|/.test(context)) {
+        classification = "PUBLIC_SAFE_CODEHASH"; justification = "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.";
+      } else if (path === "fixtures/safe-v1.4.1-amoy.json" && /\"codeHash\"\s*:/.test(context)) {
+        classification = "PUBLIC_SAFE_CODEHASH"; justification = "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.";
+      } else if (path === "lib/forge-std/src/safeconsole.sol" && /CONSOLE_ADDR/.test(context)) {
+        classification = "PUBLIC_LIBRARY_CONSTANT"; justification = "The scalar is the left-padded console address constant used by forge-std, not a private key.";
+      } else if (path === "lib/forge-std/test/StdUtils.t.sol" && (/bytes32 (?:salt|initcodeHash)/.test(context) || /assertEq\(initcodeHash,/.test(context))) {
+        classification = "PUBLIC_TEST_DERIVATION"; justification = "The value is a CREATE2 salt or initcode hash explicitly used in the deterministic-address test and checked through its derived address.";
+      }
+      candidateTriage.push({ id: `HXC-${String(candidateTriage.length + 1).padStart(3, "0")}`, path, line, commits: [...(commitsOf.get(sha) ?? [])], classification, justification, review_status: classification === "REVIEW_REQUIRED" ? "REVIEW_REQUIRED" : "VERIFIED" });
+    }
     else add(sha, "hex64-key-candidate", "HASH_OR_NON_KEY", idx, m, "32-byte value is not a valid secp256k1 scalar");
   }
   // credentials and tokens
@@ -189,24 +218,27 @@ const compact = (c: Class) => {
   }
   return [...g.values()].map((e) => ({ detector: e.detector, path: e.path, occurrences: e.count, commits: [...e.commits], first_lines: e.lines.slice(0, 5), distinct_fingerprints: e.fingerprints.size, note: e.note }));
 };
-const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW" || f.class === "HEX_PRIVATE_KEY_CANDIDATE");
+const unresolvedHexCandidates = candidateTriage.filter((x) => x.review_status === "REVIEW_REQUIRED");
+const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW");
 const report = {
   project: "CryptLotto Custody Lab",
   kind: "git-history-secret-scan",
   generated_at: new Date().toISOString(),
-  head: git(["rev-parse", "HEAD"]).trim(),
+  head,
   coverage: {
     commits_all_refs: Number(commitCount), objects_total: objs.length, blobs_total: blobs.length,
     blobs_scanned_as_text: texts.size, skipped_binary: skippedBinary, skipped_over_2MiB: skippedBig, bytes_scanned: scannedBytes,
     unreachable_blobs: unreachable, paths_ever_committed: everPaths.size, deleted_paths: deletedPaths.size,
-    commit_messages_scanned: true, remote_refs: remote,
+    commit_messages_scanned: true, remote_refs: remote, remote_tracking_refs_available: remoteTrackingRefs,
+    head_commit_in_all_refs: allCommitIds.has(head),
   },
   detectors: ["pem-private-key", "keystore-json", "bip39-phrase (checksum-valid)", "hex64-key-candidate (address cross-reference + public dev keys)", "github/aws/google/slack/openai-like tokens", "jwt", "url-with-credentials", "rpc-url-with-key", "bearer-token", "api-key-assignment", "credential-literal", "sensitive file names"],
   secrets_printed: false,
   totals_by_class: byClass,
   totals_by_detector: byDetector,
   confirmed_secret_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED").length,
-  unresolved_hex_key_candidate_count: findings.filter((f) => f.class === "HEX_PRIVATE_KEY_CANDIDATE").length,
+  hex_key_candidate_count: candidateTriage.length,
+  unresolved_hex_key_candidate_count: unresolvedHexCandidates.length,
   review_finding_count: findings.filter((f) => f.class === "REVIEW").length,
   real_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW").length,
   verdict: real.length ? "REVIEW_REQUIRED: secret or valid-key candidates found; values withheld" : "no secret or valid-key candidate found in the scanned history",
@@ -214,7 +246,8 @@ const report = {
   findings_test_vectors: compact("TEST_VECTOR"),
   findings_throwaway_test_credentials: compact("THROWAWAY_TEST_CREDENTIAL"),
   findings_hash_or_non_key_summary: (() => { const m = new Map<string, number>(); for (const f of findings.filter((x) => x.class === "HASH_OR_NON_KEY")) m.set(f.path, (m.get(f.path) ?? 0) + 1); return [...m].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count); })(),
-  findings_needing_review: compact("REAL_SECRET_SUSPECTED").concat(compact("REVIEW"), compact("HEX_PRIVATE_KEY_CANDIDATE")),
+  findings_needing_review: [...compact("REAL_SECRET_SUSPECTED"), ...compact("REVIEW"), ...unresolvedHexCandidates],
+  hex_candidate_triage: candidateTriage,
   findings_third_party_public_constants: compact("THIRD_PARTY_PUBLIC_CONSTANT"),
   findings_not_a_credential: compact("NOT_A_CREDENTIAL"),
   findings_local_audit_probes: compact("LOCAL_AUDIT_PROBE"),

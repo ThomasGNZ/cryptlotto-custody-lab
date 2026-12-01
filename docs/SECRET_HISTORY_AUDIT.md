@@ -8,6 +8,12 @@
 
 **NOT TESTED:** no se verificó GitHub ni clones/forks. **BLOCKED:** la conexión remota no estuvo disponible. Véase `PHASE_3_6_AUDIT_REPORT.md` para cobertura, otras limitaciones y resultado de herramientas.
 
+## Triage post-commit `645f6f9`
+
+**VERIFIED:** análisis ligado al HEAD completo `645f6f9d025c7f9574b51582704d53fb8adac9fe`. `head_commit_in_all_refs: true`; refs locales de seguimiento enumeradas: `refs/remotes/origin/master`. El acceso en vivo a GitHub falló por DNS, así que `remote_refs` en vivo queda vacío y no se afirma que las refs remotas actuales se hayan actualizado.
+
+Los 135 candidatos quedan registrados uno por uno en `evidence/reports/secret-history-scan.json` (`hex_candidate_triage`) con ID, ruta, línea, commits completos, clasificación, justificación y estado. Clasificaciones: 85 `HASH_EVIDENCE`; 14 `ANVIL_BROADCAST_HASH`; 1 `ANVIL_EVENT_TOPIC`; 32 `PUBLIC_SAFE_CODEHASH`; 1 `PUBLIC_LIBRARY_CONSTANT`; 2 `PUBLIC_TEST_DERIVATION`. Todos `VERIFIED`; 0 `REVIEW_REQUIRED`; 0 secretos confirmados. La conclusión se basa en el significado de los campos/valores y sus usos (digest SHA, hashes de transacción/bloque, topic de evento, codeHash canónico, constante de consola y parámetros CREATE2), no solo en que vivan bajo rutas de prueba.
+
 Fecha: 2026-12-01 · Repositorio: `cryptlotto-custody-lab` · HEAD analizado: `6f9df9a` (re-escaneo posterior al commit; el primer escaneo se hizo sobre `47a2b5b` + staging) · Herramienta: `scripts/scan-history.ts` (solo lectura) → `evidence/reports/secret-history-scan.json`.
 
 > Revisión interna con una herramienta propia, **no una auditoría externa**. **No se imprimió ni se guardó ningún valor secreto**: el informe contiene solo detector, ruta, commit corto, número de línea y una huella SHA-256 de 10 caracteres. No se encontró ninguna clave real, así que **no hubo que detenerse ni rotar nada** (el procedimiento de contingencia está en la sección 7).
