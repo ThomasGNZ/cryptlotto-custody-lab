@@ -109,6 +109,21 @@ const add = (sha: string, detector: string, cls: Class, idx: number, value: stri
 
 const PUBLIC_DEV_PHRASE = "test test test test test test test test test test test junk";
 const valueIdFor = (value: string) => `HXV-${createHash("sha256").update(value.replace(/^0x/i, "").toLowerCase()).digest("hex").slice(0, 12)}`;
+const jsonHasStringInField = (source: string, field: string, candidate: string): boolean => {
+  try {
+    const root: unknown = JSON.parse(source);
+    const walk = (value: unknown): boolean => {
+      if (Array.isArray(value)) return value.some(walk);
+      if (!value || typeof value !== "object") return false;
+      for (const [key, child] of Object.entries(value)) {
+        if (key === field && Array.isArray(child) && child.some((item) => typeof item === "string" && item.toLowerCase() === candidate.toLowerCase())) return true;
+        if (walk(child)) return true;
+      }
+      return false;
+    };
+    return walk(root);
+  } catch { return false; }
+};
 for (const [sha, t] of texts) {
   const path = pathOf(sha);
   // PEM
@@ -156,6 +171,8 @@ for (const [sha, t] of texts) {
         classification = "ANVIL_BROADCAST_HASH"; justification = "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.";
       } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
         classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.";
+      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && jsonHasStringInField(t, "topics", m)) {
+        classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an exact string member of a topics array in a vendored local Anvil receipt fixture; it is a public log identifier, not signing key material.";
       } else if (path === "lib/forge-std/src/safeconsole.sol" && /CONSOLE_ADDR/.test(context)) {
         classification = "PUBLIC_LIBRARY_CONSTANT"; justification = "The scalar is the left-padded console address constant used by forge-std, not a private key.";
       } else if (path === "lib/forge-std/test/StdUtils.t.sol" && (/bytes32 (?:salt|initcodeHash)/.test(context) || /assertEq\(initcodeHash,/.test(context))) {
