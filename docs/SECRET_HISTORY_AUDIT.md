@@ -22,7 +22,7 @@ Un blob asociado a un commit no se interpreta como prueba de introducción. La p
 
 ## Cobertura y límites
 
-**VERIFIED:** la ejecución cubrió 15 commits de refs locales, 483 objetos, 336 blobs textuales y 3.514.336 bytes exactos registrados en `coverage.bytes_scanned`; 202 rutas históricas, 20 rutas eliminadas y 17 blobs inalcanzables. El escáner terminó con código 0 porque no quedaron candidatos sin clasificar ni hallazgos de secreto confirmado. El JSON conserva `secrets_printed: false`.
+**VERIFIED:** el escaneo post-commit cubre la instantánea identificada por el SHA completo en `head`. El objeto `coverage` del JSON es la fuente autoritativa para los conteos de commits, objetos, blobs, bytes, rutas y omisiones; registra además la cobertura de padres y separa las refs locales de la consulta remota. En la ejecución no se omitieron blobs binarios ni mayores de 2 MiB; se identificaron 17 blobs inalcanzables. El escáner terminó con código 0 porque no quedaron candidatos sin clasificar ni hallazgos de secreto confirmado. El JSON conserva `secrets_printed: false`.
 
 **BLOCKED:** la consulta viva `git ls-remote` falló por DNS (código 128). `remote_refs` queda vacío. La ref local `refs/remotes/origin/master` es solo una referencia local de seguimiento y no confirma el estado actual de GitHub.
 
