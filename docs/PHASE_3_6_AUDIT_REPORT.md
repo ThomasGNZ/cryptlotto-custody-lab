@@ -1,48 +1,61 @@
-# Fase 3.6 — auditoría reproducible y cierre de hallazgos
+# Fase 3.6 — remediación de auditoría y reproducibilidad
 
-Fecha: 2026-12-01 · Fase 3.6 y triage publicados en `e26b832d39a221f376766ad7911e357f04982e72`. Este cierre registra el escaneo post-commit de ese HEAD completo.
+## Resumen ejecutivo
 
-Estados: **VERIFIED** = reproducido en esta fase; **REPORTED** = evidencia previa o afirmación documental; **NOT TESTED** = no ejecutado; **BLOCKED** = impedimento concreto.
+Se corrigieron los dos defectos de auditoría independientes: la clasificación automática de codehash Safe ya no confía en rutas o filas Markdown, y la relación candidato/commit ahora deriva de snapshots parent-linked de los árboles Git. Se añadieron pruebas aisladas, se fijó la dependencia de Safe usada por el clasificador y se regeneró el escaneo de historial.
 
-## Resumen
+**VERIFIED:** el último escaneo post-commit está en `evidence/reports/secret-history-scan.json`. Su `head` identifica el SHA completo de la revisión que se escaneó; la evidencia se guarda en un commit posterior para evitar una referencia autorreferencial. La tabla de clasificación registra 135 ocurrencias de candidatos, todas con clasificación sustentada, y 112 valores distintos con cronología. Cero candidatos quedaron sin clasificar y no se registraron secretos confirmados. El veredicto es `TRIAGE_COMPLETE`, no una garantía de ausencia absoluta de secretos.
 
-- **VERIFIED:** `npm run typecheck` pasa después de los cambios de Fase 3.6.
-- **VERIFIED:** el escáner post-commit leyó los objetos y commits locales incluyendo el HEAD `e26b832d39a221f376766ad7911e357f04982e72`. La evidencia final está ligada a ese SHA completo; `head_commit_in_all_refs: true`, ocho commits y 318 blobs textuales inventariados, y el inventario de 135 candidatos se conserva.
-- **VERIFIED:** triage: 85 hashes SHA-256 de evidencia; 14 hashes de transacción/bloque en fixture de broadcast Anvil; 1 topic de evento; 32 hashes de bytecode Safe públicos; 1 constante `CONSOLE_ADDR` de forge-std; 2 valores públicos del test CREATE2 (salt/initcode hash). 0 candidatos `REVIEW_REQUIRED`, 0 secretos confirmados.
-- **BLOCKED:** `git ls-remote` no resolvió GitHub. JSON separa `remote_tracking_refs_available` (referencias locales) de `remote_live_check` y `remote_refs` (consulta en vivo). La ref local de seguimiento apunta a `e26b832`; no se afirma verificación remota en vivo.
-- **BLOCKED:** Slither no está instalado (`python` no importa `slither`, ni existe comando `slither`). Docker no puede conectarse a `dockerDesktopLinuxEngine`; no pude ejecutar un binario Slither ni recuperar el proceso que produjo el código 127 histórico. Se añadió un wrapper que conserva la salida y los códigos, pero su ejecución queda pendiente de disponer de Slither.
-- **BLOCKED:** pruebas Safe 3/5: Vitest inició, pero el setup falló porque `anvil` no está instalado/disponible en `~/.foundry/bin`. No se intentó ningún RPC público ni se desplegó en Amoy.
-- **BLOCKED:** Mythril: Docker daemon inaccesible; no se pudo probar un timeout mayor.
-- **NOT TESTED:** no se ejecutaron despliegues, pruebas que escriban en una cadena ni hardware físico.
+## Hallazgos remediados
 
-## Slither y código 127
+### Safe codehash — severidad previa: alta
 
-**REPORTED (fase anterior):** 11 resultados: 1 Medium, 7 Low, 1 informativo, 2 de optimización; el Medium se justificó como falso positivo. El JSON previo enumera los 11, pero no conserva stdout/stderr ni códigos de proceso.
+**VERIFIED:** se eliminó la regla basada en la ruta `docs/AMOY_EXECUTION_PLAN.md` y en la forma genérica de una fila. El escáner ahora exige 64 dígitos hexadecimales, estructura etiquetada (`codeHash`, dirección y contrato), y una coincidencia exacta con cadena 80002, Safe 1.4.1, contrato, dirección y hash del registro canónico de `@safe-global/safe-deployments` y el fixture versionado. La dependencia del paquete queda fijada directamente en `package.json` y `package-lock.json` en la versión 1.37.67.
 
-**VERIFIED (diagnóstico de disponibilidad):** este host carece de Slither y el daemon Docker responde `permission denied`. Por tanto, el resultado histórico de 11 y el 127 no se han reproducido.
+**VERIFIED:** los ocho registros del paquete y del fixture local coinciden. Se añadieron pruebas positivas JSON/Markdown y negativas para hashes arbitrarios, tablas genéricas, dirección incorrecta, versión incorrecta y formato inválido. La propagación a otras apariciones históricas se hace por igualdad del valor normalizado después de la validación exacta de una aparición; nunca por su ruta.
 
-**Conclusión del 127: BLOCKED / causa histórica indeterminada.** El wrapper nuevo `scripts/run-slither-audit.ts` llama al ejecutable directamente, registra argv, stdout, stderr, error de spawn, código del proceso y código del wrapper, y propaga el código sin forzarlo. Cuando Slither esté instalado, `npm run audit:slither` deja la evidencia en `evidence/reports/slither-execution.json`. Si no se puede iniciar el binario, wrapper y proceso quedan diferenciados (`process_exit_code: null`, `spawn_error` presente, wrapper 127). No se atribuye retroactivamente este comportamiento al 127 antiguo.
+### Trazabilidad histórica — severidad previa: alta
 
-## Secret scanner
+**VERIFIED:** se quitó la asociación que presentaba los blobs viejo/nuevo de un diff como commits de introducción. El nuevo historial compara snapshots completos de árboles parent-linked y distingue primera aparición, reaparición, persistencia, blob modificado, adición o desaparición en una ruta y eliminación del árbol. Cada aparición conserva SHA completo del commit, ruta, blob completo y línea.
 
-**VERIFIED:** escaneo local reproducido; 0 blobs binarios o superiores a 2 MiB omitidos. Las claves hex válidas generan ahora `HEX_PRIVATE_KEY_CANDIDATE` y hacen que el escáner termine con código 1 hasta la triage. Esto captura claves sin dirección acompañante, con falsos positivos deliberados en hashes/digests que sean escalares válidos. La evidencia no contiene valores ni huellas completas.
+**VERIFIED:** las pruebas automatizadas cubren primera aparición, persistencia, cambio de blob, eliminación, migración de ruta y reaparición tras eliminación. Los blobs inalcanzables se escanean si están disponibles localmente; no se inventa una relación histórica cuando ningún árbol alcanzable los contiene.
 
-Limitaciones: heurístico; diccionario BIP-39 inglés; objetos locales únicamente; no cubre GitHub, clones/forks, secretos cifrados desconocidos ni bytes omitidos. El inventario usa todos los objetos locales (incluidos blobs inalcanzables disponibles a `cat-file`), y marca los no alcanzables sin ruta conocida. Passphrases y tokens se detectan mediante patrones y contexto, no con garantía de exhaustividad. Nunca imprimir valores de secreto.
+## Severidad y riesgo residual
 
-## Safe 3/5 y EIP-712
+### Críticos
 
-**REPORTED:** los tests existentes cubren cinco owners, threshold exacto 3, las diez combinaciones, comparación con owners on-chain, nonce y firmas EIP-712, además de recuperación entre procesos. La prueba entre procesos incluye un `--execute` local y avance de nonce.
+No se observó un secreto confirmado en la cobertura local reproducida (**VERIFIED** por el escáner y sus detectores). El resultado no equivale a una prueba matemática de que el repositorio no contenga secretos.
 
-**VERIFIED:** intenté `npx vitest run tests/audit/p9-recovery-independent.test.ts tests/security/owners-recovery.test.ts tests/eip712/safeTx.test.ts`. Vitest no pudo completar el setup: `anvil did not start (is Foundry installed at ~/.foundry/bin?)`; no se ejecutó ningún test. El código de setup espera el binario `~/.foundry/bin/anvil`, que no está disponible en PATH ni en esa ubicación según el diagnóstico. Sin Anvil local no hay validación reproducida esta fase.
+### Altos
 
-Procedimiento al desbloquearse: instalar/activar Foundry local; confirmar que `anvil` escucha solo loopback; ejecutar las tres suites indicadas; comprobar que el caso de recuperación local es el único que envía la transacción de prueba y que cada test que simula Amoy se rechaza antes de red; conservar salida y códigos de salida sin editarlos.
+Los dos defectos de metodología señalados en la auditoría independiente están corregidos y cubiertos por pruebas (**VERIFIED** en las pruebas locales indicadas abajo).
 
-## Mythril
+### Medios
 
-**REPORTED:** v0.24.8 encontró dos Low; TestToken y TestBatch llegaron al timeout de 150 s y no tienen resultado exhaustivo.
+- **BLOCKED:** no fue posible consultar las refs actuales de GitHub por fallo DNS. La referencia local `origin/master` no se presenta como verificación remota en vivo.
+- **BLOCKED:** Slither, Mythril y Anvil no están disponibles en este entorno. Los 11 hallazgos Slither, dos hallazgos Low Mythril y timeouts previos son **REPORTED**, no se repitieron ni se elevaron a resultados verificados.
+- **NOT TESTED:** hardware físico, transacciones, despliegues y preflight Amoy. No se usó Polygon Amoy ni otra red pública para esta remediación.
 
-**BLOCKED:** no se pudo inspeccionar imagen ni daemon Docker. Aumentar timeout es técnicamente configurable, pero no puedo afirmar su viabilidad o resultado aquí. Mantener la marca `reached_execution_timeout`; reportar duración/timeout por contrato y nunca convertir una terminación por tiempo en análisis completo. Reproducibilidad sugerida: fijar versión e ID/digest de imagen, bytecode/solc hash, profundidad y timeout; comparar resultados con límites crecientes y ejecutar sin red.
+### Bajos / límites
 
-## Archivos y estado
+- La detección sigue siendo heurística y no cubre formatos personalizados o secretos cifrados desconocidos.
+- 17 objetos blob inalcanzables fueron identificados localmente; se escanean como contenido, pero sin árbol de commit no se atribuye una fecha histórica.
+- Las pruebas EVM completas no se ejecutaron. La suite nueva no inicia una cadena ni despliega contratos.
 
-Cambios previstos/aplicados: escáner, wrapper Slither y documentos solicitados. Sin push, commit, Amoy ni red pública. Revisar `git status` y diff antes de aprobar cualquier siguiente acción. La siguiente fase no queda autorizada por este informe.
+## Validación ejecutada
+
+| Comprobación | Estado | Resultado |
+|---|---|---|
+| `npm run test:history-audit` | **VERIFIED** | 8 pruebas, 8 aprobadas, 0 fallidas |
+| `npm run typecheck` | **VERIFIED** | `tsc --noEmit`, exit code 0 |
+| `git diff --check` | **VERIFIED** | Sin errores de whitespace en los cambios revisados |
+| `npx tsx scripts/scan-history.ts` | **VERIFIED** | Exit code 0 tras triage completo; candidatos y cobertura detallados en JSON |
+| Suite Vitest completa / Foundry | **NOT TESTED** | No se ejecutó para respetar la restricción de no desplegar ni realizar transacciones; Anvil/Foundry tampoco están disponibles en PATH |
+| Slither / Mythril / Anvil | **BLOCKED** | Binarios no disponibles; no instalados durante esta tarea |
+| Consulta GitHub en vivo | **BLOCKED** | DNS; el JSON marca `remote_live_check` como `BLOCKED` y `remote_refs` vacío |
+
+## Estado de Git y alcance
+
+La rama local es `master`; las correcciones se guardaron en commits locales descriptivos. `origin/master` es solo la referencia local conocida, porque DNS impidió comprobar el remoto. No se hizo push, no se reescribió historial y no se modificaron contratos ni el repositorio de CryptLotto producción. No se inicia otra fase ni se autoriza una fase posterior.
+
+El diff completo de la remediación queda preparado como `review/REMEDIATION_DIFF.patch`; el informe de cierre está en `review/REMEDIATION_REPORT.md`.
