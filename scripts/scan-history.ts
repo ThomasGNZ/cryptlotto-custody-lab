@@ -234,6 +234,8 @@ const msgFindings = /\b(?:0x)?[0-9a-fA-F]{64}\b|BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-
 const trackedButIgnored = spawnSync("git", ["ls-files", "-ci", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
 const remoteCheck = spawnSync("git", ["ls-remote", "--heads", "--tags", "origin"], { cwd: ROOT, encoding: "utf8" });
 const remote = (remoteCheck.stdout ?? "").split("\n").filter(Boolean).map((l) => l.split("\t")[1]);
+const remoteStderr = String(remoteCheck.stderr ?? "");
+const remoteErrorCategory = remoteCheck.status === 0 ? null : /could not resolve|name or service not known|temporary failure in name resolution|could not resolve proxy/i.test(remoteStderr) ? "DNS_FAILURE" : "REMOTE_COMMAND_FAILED";
 const headTree = git(["ls-tree", "-r", "--name-only", "HEAD"]).split("\n").filter(Boolean);
 const ignoreProbes = [".env", ".env.local", ".lab-keys/80002/owner-1.json", ".lab-keys/80002/manifest.json", "keystore.json", "keystore-owner1.json", "UTC--2026-12-01T00-00-00.000Z--abc", "wallet.json", "mnemonic.txt", "id.key", "id_rsa"]
   .map((p) => ({ path: p, ignored: spawnSync("git", ["check-ignore", "-q", p], { cwd: ROOT }).status === 0 }));
@@ -291,7 +293,7 @@ const report = {
     blobs_scanned_as_text: texts.size, skipped_binary: skippedBinary, skipped_over_2MiB: skippedBig, bytes_scanned: scannedBytes,
     unreachable_blobs: unreachable, paths_ever_committed: everPaths.size, deleted_paths: deletedPaths.size,
     commit_messages_scanned: true, remote_refs: remote,
-    remote_live_check: { status: remoteCheck.status === 0 ? "VERIFIED" : "BLOCKED", exit_code: remoteCheck.status, error_code: (remoteCheck.error as NodeJS.ErrnoException | undefined)?.code ?? null },
+    remote_live_check: { status: remoteCheck.status === 0 ? "VERIFIED" : "BLOCKED", exit_code: remoteCheck.status, error_code: (remoteCheck.error as NodeJS.ErrnoException | undefined)?.code ?? null, error_category: remoteErrorCategory },
     remote_tracking_refs_available: remoteTrackingRefs,
     head_commit_in_all_refs: allCommitIds.has(head),
   },
@@ -352,4 +354,4 @@ mkdirSync(resolve(ROOT, "evidence/reports"), { recursive: true });
 const outArg = process.argv.indexOf("--out");
 writeFileSync(outArg >= 0 ? resolve(process.argv[outArg + 1]) : resolve(ROOT, "evidence/reports/secret-history-scan.json"), JSON.stringify(report, null, 2));
 console.log(JSON.stringify({ coverage: report.coverage, confirmed_secret_finding_count: report.confirmed_secret_finding_count, unresolved_hex_key_candidate_count: report.unresolved_hex_key_candidate_count, review_finding_count: report.review_finding_count, sensitive_file_names: sensitiveNames.length, tracked_but_ignored: trackedButIgnored.length, verdict: report.verdict }, null, 2));
-  process.exit(real.length ? 1 : 0);
+  process.exit(real.length || unresolvedHexCandidates.length ? 1 : 0);
