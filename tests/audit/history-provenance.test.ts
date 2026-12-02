@@ -82,6 +82,7 @@ test("history distinguishes removal followed by a later reappearance", () => {
 
 test("credential literal detector finds key assignments without treating Spanish prose labels as credentials", () => {
   assert.deepEqual(findSecretLiterals("- Auditoría de secretos: `docs/SECRET_HISTORY_AUDIT.md`."), []);
+  assert.deepEqual(findSecretLiterals('return statuses.length ? "PASS" : "throwaway-example-value";'), []);
   assert.equal(findSecretLiterals('LAB_PASSPHRASE="throwaway-example-value"').length, 1);
   assert.equal(findSecretLiterals('{ "password": "throwaway-example-value" }').length, 1);
 });
