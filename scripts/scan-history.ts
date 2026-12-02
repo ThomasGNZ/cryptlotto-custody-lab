@@ -348,7 +348,10 @@ const report = {
   unresolved_hex_key_candidate_count: unresolvedHexCandidates.length,
   review_finding_count: findings.filter((f) => f.class === "REVIEW").length,
   real_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW").length,
-  verdict: real.length || unresolvedHexCandidates.length ? "REVIEW_REQUIRED: secret or valid-key candidates found; values withheld" : "no secret or valid-key candidate found in the scanned history",
+  triage_status: real.length || unresolvedHexCandidates.length ? "REVIEW_REQUIRED" : "VERIFIED",
+  verdict: real.length || unresolvedHexCandidates.length
+    ? "REVIEW_REQUIRED: suspected secrets or valid-scalar candidates remain unclassified; values withheld"
+    : "TRIAGE_COMPLETE: zero confirmed secret findings; all valid-scalar candidates have evidence-based classifications",
   findings_public_dev_keys: compact("PUBLIC_DEV_KEY"),
   findings_test_vectors: compact("TEST_VECTOR"),
   findings_throwaway_test_credentials: compact("THROWAWAY_TEST_CREDENTIAL"),
