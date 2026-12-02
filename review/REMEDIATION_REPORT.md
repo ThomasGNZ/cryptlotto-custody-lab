@@ -78,7 +78,7 @@ Los commits de documentación, evidencia y artefactos de revisión se enumeran e
 ## Artefactos y límites
 
 - Evidencia: `evidence/reports/secret-history-scan.json`.
-- Auditoría de secretos: `docs/SECRET_HISTORY_AUDIT.md`.
+- Revisión del historial Git: `docs/SECRET_HISTORY_AUDIT.md`.
 - Informe de Fase 3.6: `docs/PHASE_3_6_AUDIT_REPORT.md`.
 - Estado de ejecución: `docs/EXECUTION_STATUS.md`.
 - Diff completo desde `7ce926f`: `review/REMEDIATION_DIFF.patch`.
