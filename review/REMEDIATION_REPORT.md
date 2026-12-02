@@ -65,7 +65,7 @@ Los 32 registros Safe son ocurrencias, no 32 hashes distintos. Se verificaron 8/
 
 ## Commits y Git
 
-Las correcciones se guardaron en commits locales descriptivos, sin amend, reset, rebase, force push ni push. Los commits de código realizados durante esta remediación son:
+Las correcciones se guardaron en commits locales descriptivos, sin amend, reset, rebase, force push ni push. Los commits principales de implementación son:
 
 - `303e3f5` — reglas Safe codehash y procedencia histórica con pruebas.
 - `e052824` — fallo cerrado del escáner si hay candidatos sin clasificar.
@@ -73,8 +73,10 @@ Las correcciones se guardaron en commits locales descriptivos, sin amend, reset,
 - `fa7e094` — consistencia de triage Safe por valor validado.
 - `67af0ff` — veredicto explícito de triage completo.
 - `877ec28` — Safe deployments como dependencia directa fijada.
+- `ae7dd37` — ajuste del detector de literales passphrase y documentación.
+- `f76a8ec` — falsos positivos de prose evitados con pruebas negativas/positivas.
 
-Los commits de documentación, evidencia y artefactos de revisión se enumeran en `git log`. `master` sigue siendo local y está por delante de la ref local `origin/master`; la conexión DNS impidió validar el remoto vivo.
+Los commits adicionales de documentación, evidencia y artefactos de revisión se enumeran en `git log`. `master` sigue siendo local y está por delante de la ref local `origin/master`; la conexión DNS impidió validar el remoto vivo.
 
 ## Artefactos y límites
 
