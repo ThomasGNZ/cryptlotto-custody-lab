@@ -13,13 +13,19 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Mnemonic, Wallet, wordlists } from "ethers";
 import { KNOWN_PUBLIC_DEV_ADDRESSES } from "../src/security/keys.js";
+import { deriveValueHistories, type CommitSnapshot } from "../src/security/historyProvenance.js";
+import { classifySafeCodeHash, parseSafeCodeHashOccurrence, type SafeCodeHashRecord } from "../src/security/safeCodeHash.js";
+import {
+  getSafeL2SingletonDeployment, getProxyFactoryDeployment, getCompatibilityFallbackHandlerDeployment, getMultiSendDeployment,
+  getMultiSendCallOnlyDeployment, getSignMessageLibDeployment, getCreateCallDeployment, getSimulateTxAccessorDeployment,
+} from "@safe-global/safe-deployments";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const git = (args: string[], max = 512 * 1024 * 1024) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: max });
 const fp = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 10);
 
 type Class = "PUBLIC_DEV_KEY" | "TEST_VECTOR" | "THROWAWAY_TEST_CREDENTIAL" | "HEX_PRIVATE_KEY_CANDIDATE" | "HASH_OR_NON_KEY" | "THIRD_PARTY_PUBLIC_CONSTANT" | "NOT_A_CREDENTIAL" | "LOCAL_AUDIT_PROBE" | "REAL_SECRET_SUSPECTED" | "REVIEW";
-interface Finding { blob: string; detector: string; class: Class; path: string; commits: string[]; line: number; fingerprint: string; note: string }
+interface Finding { blob: string; detector: string; class: Class; path: string; line: number; fingerprint: string; note: string }
 
 // ---- 1. enumerate objects, paths and the commits that introduced each blob ----
 const objs = git(["cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objecttype) %(objectsize)"]).trim().split("\n");
@@ -28,20 +34,18 @@ const reach = new Map<string, string>(); // blob -> path (any reachable name)
 for (const l of git(["rev-list", "--objects", "--all"]).split("\n")) { const i = l.indexOf(" "); if (i > 0) reach.set(l.slice(0, i), l.slice(i + 1)); }
 // staged (index) blobs are not reachable from any ref but belong to a tracked path: map them too
 for (const l of git(["ls-files", "-s"]).split("\n")) { const m = l.match(/^\d+ ([0-9a-f]{40}) \d\t(.+)$/); if (m && !reach.has(m[1])) reach.set(m[1], m[2]); }
-const commitsOf = new Map<string, Set<string>>(); // blob -> short commits touching it
 const deletedPaths = new Set<string>();
 const everPaths = new Set<string>();
 {
-  const raw = git(["log", "--all", "--no-abbrev", "--raw", "--format=C %h"]);
-  let cur = "";
+  const raw = git(["log", "--all", "--name-status", "--format="]);
   for (const l of raw.split("\n")) {
-    if (l.startsWith("C ")) { cur = l.slice(2); continue; }
-    const m = l.match(/^:\d+ \d+ ([0-9a-f]{40}) ([0-9a-f]{40}) ([A-Z])\d*\t(.+)$/);
-    if (!m) continue;
-    const [, oldSha, newSha, st, path] = m;
-    everPaths.add(path);
-    if (st === "D") deletedPaths.add(path);
-    for (const s of [oldSha, newSha]) { if (/^0+$/.test(s)) continue; (commitsOf.get(s) ?? commitsOf.set(s, new Set()).get(s)!).add(cur); }
+    const fields = l.split("\t");
+    const status = fields[0] ?? "";
+    if (!/^[A-Z]\d*$/.test(status)) continue;
+    const paths = fields.slice(1);
+    for (const path of paths) if (path) everPaths.add(path);
+    if (status.startsWith("D") && paths[0]) deletedPaths.add(paths[0]);
+    if (status.startsWith("R") && paths[0]) deletedPaths.add(paths[0]);
   }
 }
 const commitCount = git(["rev-list", "--all", "--count"]).trim();
@@ -71,19 +75,40 @@ for (const b of blobs) {
 }
 const known = new Set(KNOWN_PUBLIC_DEV_ADDRESSES.map((a) => a.toLowerCase()));
 
+// Trust a Safe codehash only when the local versioned fixture and the pinned Safe deployment package agree
+// on chain, version, contract name, address, and codehash. A path or Markdown row alone is never evidence.
+const deploymentGetters: Record<string, (options: { version: string; network: string }) => any> = {
+  safeL2Singleton: getSafeL2SingletonDeployment, proxyFactory: getProxyFactoryDeployment,
+  fallbackHandler: getCompatibilityFallbackHandlerDeployment, multiSend: getMultiSendDeployment,
+  multiSendCallOnly: getMultiSendCallOnlyDeployment, signMessageLib: getSignMessageLibDeployment,
+  createCall: getCreateCallDeployment, simulateTxAccessor: getSimulateTxAccessorDeployment,
+};
+const safeFixture = JSON.parse(readBlob(git(["rev-parse", "HEAD:fixtures/safe-v1.4.1-amoy.json"]).trim()) ?? "{}") as {
+  safeVersion?: string; contracts?: Record<string, { address?: string; codeHash?: string }>;
+};
+const safeRecords: SafeCodeHashRecord[] = Object.entries(deploymentGetters).flatMap(([contract, getter]) => {
+  const published = getter({ version: "1.4.1", network: "80002" })?.deployments?.canonical;
+  const fixture = safeFixture.contracts?.[contract];
+  if (!published?.address || !published?.codeHash || safeFixture.safeVersion !== "1.4.1" ||
+      fixture?.address?.toLowerCase() !== published.address.toLowerCase() ||
+      fixture?.codeHash?.toLowerCase() !== published.codeHash.toLowerCase()) return [];
+  return [{ chainId: 80002, version: "1.4.1", contract, address: published.address, codeHash: published.codeHash }];
+});
+
 // ---- 3. detectors ----
 const findings: Finding[] = [];
-const candidateTriage: { id: string; path: string; line: number; commits: string[]; classification: string; justification: string; review_status: "VERIFIED" | "REVIEW_REQUIRED" }[] = [];
+const candidateTriage: { id: string; value_id: string; path: string; line: number; classification: string; justification: string; review_status: "VERIFIED" | "REVIEW_REQUIRED" }[] = [];
 const wl = wordlists.en;
 const lineOf = (t: string, idx: number) => t.slice(0, idx).split("\n").length;
 const isTest = (p: string) => /^(tests?|test)\//.test(p);
 const pathOf = (sha: string) => reach.get(sha) ?? "(unreachable/deleted blob)";
 const add = (sha: string, detector: string, cls: Class, idx: number, value: string, note: string) => {
   const t = texts.get(sha)!;
-  findings.push({ blob: sha, detector, class: cls, path: pathOf(sha), commits: [...(commitsOf.get(sha) ?? [])].slice(0, 5), line: lineOf(t, idx), fingerprint: fp(value), note });
+  findings.push({ blob: sha, detector, class: cls, path: pathOf(sha), line: lineOf(t, idx), fingerprint: fp(value), note });
 };
 
 const PUBLIC_DEV_PHRASE = "test test test test test test test test test test test junk";
+const valueIdFor = (value: string) => `HXV-${createHash("sha256").update(value.replace(/^0x/i, "").toLowerCase()).digest("hex").slice(0, 12)}`;
 for (const [sha, t] of texts) {
   const path = pathOf(sha);
   // PEM
@@ -118,28 +143,25 @@ for (const [sha, t] of texts) {
     else if (addr) {
       add(sha, "hex64-key-candidate", "HEX_PRIVATE_KEY_CANDIDATE", idx, m, "valid secp256k1 private-key scalar; address cross-reference is not required");
       const line = lineOf(t, idx);
-      const lines = t.split("\n");
-      const context = lines[line - 1] ?? "";
-      const previous = lines[line - 2] ?? "";
       let classification = "REVIEW_REQUIRED", justification = "No sufficiently specific structural evidence; candidate retained for manual review.";
-      if (path === "evidence/reports/summary.json" && /\"sha256\"\s*:/.test(context)) {
+      const safeOccurrence = parseSafeCodeHashOccurrence(t, idx, m);
+      const trustedSafeRecord = classifySafeCodeHash(safeOccurrence, safeRecords);
+      const context = t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx));
+      if (trustedSafeRecord) {
+        classification = "PUBLIC_SAFE_CODEHASH";
+        justification = `Exact match to Safe v${trustedSafeRecord.version} chain ${trustedSafeRecord.chainId} ${trustedSafeRecord.contract} address/codeHash in pinned safe-deployments and matching versioned fixture.`;
+      } else if (path === "evidence/reports/summary.json" && /\"sha256\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
         classification = "HASH_EVIDENCE"; justification = "The candidate is the value of a sha256 evidence-integrity field, not signing key material.";
-      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"(?:hash|blockHash|transactionHash)\"\s*:/.test(context)) {
+      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"(?:hash|blockHash|transactionHash)\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
         classification = "ANVIL_BROADCAST_HASH"; justification = "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.";
-      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:/.test(context)) {
+      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
         classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.";
-      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:\s*\[$/.test(previous.trim())) {
-        classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.";
-      } else if (path === "docs/AMOY_EXECUTION_PLAN.md" && /^\s*\|.*\|.*\|/.test(context)) {
-        classification = "PUBLIC_SAFE_CODEHASH"; justification = "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.";
-      } else if (path === "fixtures/safe-v1.4.1-amoy.json" && /\"codeHash\"\s*:/.test(context)) {
-        classification = "PUBLIC_SAFE_CODEHASH"; justification = "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.";
       } else if (path === "lib/forge-std/src/safeconsole.sol" && /CONSOLE_ADDR/.test(context)) {
         classification = "PUBLIC_LIBRARY_CONSTANT"; justification = "The scalar is the left-padded console address constant used by forge-std, not a private key.";
       } else if (path === "lib/forge-std/test/StdUtils.t.sol" && (/bytes32 (?:salt|initcodeHash)/.test(context) || /assertEq\(initcodeHash,/.test(context))) {
         classification = "PUBLIC_TEST_DERIVATION"; justification = "The value is a CREATE2 salt or initcode hash explicitly used in the deterministic-address test and checked through its derived address.";
       }
-      candidateTriage.push({ id: `HXC-${String(candidateTriage.length + 1).padStart(3, "0")}`, path, line, commits: [...(commitsOf.get(sha) ?? [])], classification, justification, review_status: classification === "REVIEW_REQUIRED" ? "REVIEW_REQUIRED" : "VERIFIED" });
+      candidateTriage.push({ id: `HXC-${String(candidateTriage.length + 1).padStart(3, "0")}`, value_id: valueIdFor(m), path, line, classification, justification, review_status: classification === "REVIEW_REQUIRED" ? "REVIEW_REQUIRED" : "VERIFIED" });
     }
     else add(sha, "hex64-key-candidate", "HASH_OR_NON_KEY", idx, m, "32-byte value is not a valid secp256k1 scalar");
   }
@@ -165,6 +187,43 @@ for (const [sha, t] of texts) {
     add(sha, "credential-literal", isTest(path) ? "THROWAWAY_TEST_CREDENTIAL" : "REVIEW", m.index!, val, isTest(path) ? "constant in a test; used only for temporary test keystores that are deleted after the test" : "literal outside tests: review");
   }
 }
+// Build per-value provenance from complete commit snapshots, so a commit is only called an introduction
+// when its parents lack the value. Blob changes, persistence, path moves and removals remain distinct events.
+const commitIds = git(["rev-list", "--topo-order", "--reverse", "--all"]).trim().split("\n").filter(Boolean);
+const commitParents = new Map<string, string[]>();
+for (const commit of commitIds) {
+  const fields = git(["show", "-s", "--format=%H %P", commit]).trim().split(" ");
+  commitParents.set(commit, fields.slice(1));
+}
+const lineNumber = (content: string, offset: number) => content.slice(0, offset).split("\n").length;
+const provenanceSnapshots: CommitSnapshot[] = commitIds.map((commit) => {
+  const occurrences: CommitSnapshot["occurrences"] = [];
+  const tree = git(["ls-tree", "-r", "-z", "--full-tree", commit]);
+  for (const record of tree.split("\0")) {
+    if (!record) continue;
+    const tab = record.indexOf("\t");
+    if (tab < 0) continue;
+    const [, type, blob] = record.slice(0, tab).split(" ");
+    if (type !== "blob" || !texts.has(blob)) continue;
+    const path = record.slice(tab + 1);
+    const content = texts.get(blob)!;
+    for (const m of content.matchAll(/\b(?:0x)?[0-9a-fA-F]{64}\b/g)) {
+      const value = m[0];
+      let valid = false;
+      try { new Wallet(value.startsWith("0x") ? value : `0x${value}`); valid = true; } catch { /* not a valid scalar */ }
+      if (!valid) continue;
+      occurrences.push({ valueId: valueIdFor(value), path, blob, line: lineNumber(content, m.index!) });
+    }
+  }
+  return { commit, parents: commitParents.get(commit) ?? [], occurrences };
+});
+const candidateHistories = deriveValueHistories(provenanceSnapshots);
+const blobPresence = new Map<string, Set<string>>();
+for (const snapshot of provenanceSnapshots) for (const occurrence of snapshot.occurrences) {
+  const key = `${occurrence.path}|${occurrence.blob}`;
+  (blobPresence.get(key) ?? blobPresence.set(key, new Set()).get(key)!).add(snapshot.commit);
+}
+
 // sensitive file names ever committed (including deleted ones)
 const SENSITIVE_NAME = /(^|\/)(\.env(\.[^/]*)?|\.lab-keys(\/|$)|id_rsa|id_ed25519|[^/]*\.(pem|p12|pfx|key|keystore)|keystore[^/]*|mnemonic[^/]*|[^/]*seed[^/]*|secrets?\.[a-z]+|credentials[^/]*)$/i;
 const sensitiveNames = [...everPaths].filter((p) => SENSITIVE_NAME.test(p) && p !== ".env.example");
@@ -209,15 +268,16 @@ for (const f of findings) {
   (byDetector[f.detector] ??= {})[f.class] = ((byDetector[f.detector] ?? {})[f.class] ?? 0) + 1;
 }
 const compact = (c: Class) => {
-  // group identical (detector, path, class) to keep the report readable; values are never included
-  const g = new Map<string, { detector: string; path: string; commits: Set<string>; lines: number[]; count: number; fingerprints: Set<string>; note: string }>();
+  // Commits here mean presence of this exact blob at this path, never value introduction.
+  const g = new Map<string, { detector: string; path: string; present: Set<string>; lines: number[]; count: number; fingerprints: Set<string>; note: string }>();
   for (const f of findings.filter((x) => x.class === c)) {
     const k = `${f.detector}|${f.path}`;
-    const e = g.get(k) ?? { detector: f.detector, path: f.path, commits: new Set(), lines: [], count: 0, fingerprints: new Set(), note: f.note };
-    f.commits.forEach((x) => e.commits.add(x)); e.lines.push(f.line); e.count++; e.fingerprints.add(f.fingerprint);
+    const e = g.get(k) ?? { detector: f.detector, path: f.path, present: new Set(), lines: [], count: 0, fingerprints: new Set(), note: f.note };
+    for (const id of blobPresence.get(`${f.path}|${f.blob}`) ?? []) e.present.add(id);
+    e.lines.push(f.line); e.count++; e.fingerprints.add(f.fingerprint);
     g.set(k, e);
   }
-  return [...g.values()].map((e) => ({ detector: e.detector, path: e.path, occurrences: e.count, commits: [...e.commits], first_lines: e.lines.slice(0, 5), distinct_fingerprints: e.fingerprints.size, note: e.note }));
+  return [...g.values()].map((e) => ({ detector: e.detector, path: e.path, occurrences: e.count, blob_present_in_commits: [...e.present], first_lines: e.lines.slice(0, 5), distinct_fingerprints: e.fingerprints.size, note: e.note }));
 };
 const unresolvedHexCandidates = candidateTriage.filter((x) => x.review_status === "REVIEW_REQUIRED");
 const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW");
@@ -235,8 +295,16 @@ const report = {
     remote_tracking_refs_available: remoteTrackingRefs,
     head_commit_in_all_refs: allCommitIds.has(head),
   },
-  detectors: ["pem-private-key", "keystore-json", "bip39-phrase (checksum-valid)", "hex64-key-candidate (address cross-reference + public dev keys)", "github/aws/google/slack/openai-like tokens", "jwt", "url-with-credentials", "rpc-url-with-key", "bearer-token", "api-key-assignment", "credential-literal", "sensitive file names"],
+  detectors: ["pem-private-key", "keystore-json", "bip39-phrase (checksum-valid)", "hex64-key-candidate (valid secp256k1 scalar; address cross-reference not required)", "github/aws/google/slack/openai-like tokens", "jwt", "url-with-credentials", "rpc-url-with-key", "bearer-token", "api-key-assignment", "credential-literal", "sensitive file names"],
   secrets_printed: false,
+  safe_codehash_registry: {
+    status: safeRecords.length === Object.keys(deploymentGetters).length ? "VERIFIED" : "REVIEW_REQUIRED",
+    chain_id: 80002,
+    version: "1.4.1",
+    records_matched_between_pinned_package_and_fixture: safeRecords.length,
+    records_expected: Object.keys(deploymentGetters).length,
+    source: "Pinned @safe-global/safe-deployments canonical deployment records plus exact address/codeHash match to fixtures/safe-v1.4.1-amoy.json; no path-based trust.",
+  },
   totals_by_class: byClass,
   totals_by_detector: byDetector,
   confirmed_secret_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED").length,
@@ -244,13 +312,21 @@ const report = {
   unresolved_hex_key_candidate_count: unresolvedHexCandidates.length,
   review_finding_count: findings.filter((f) => f.class === "REVIEW").length,
   real_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW").length,
-  verdict: real.length ? "REVIEW_REQUIRED: secret or valid-key candidates found; values withheld" : "no secret or valid-key candidate found in the scanned history",
+  verdict: real.length || unresolvedHexCandidates.length ? "REVIEW_REQUIRED: secret or valid-key candidates found; values withheld" : "no secret or valid-key candidate found in the scanned history",
   findings_public_dev_keys: compact("PUBLIC_DEV_KEY"),
   findings_test_vectors: compact("TEST_VECTOR"),
   findings_throwaway_test_credentials: compact("THROWAWAY_TEST_CREDENTIAL"),
   findings_hash_or_non_key_summary: (() => { const m = new Map<string, number>(); for (const f of findings.filter((x) => x.class === "HASH_OR_NON_KEY")) m.set(f.path, (m.get(f.path) ?? 0) + 1); return [...m].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count); })(),
   findings_needing_review: [...compact("REAL_SECRET_SUSPECTED"), ...compact("REVIEW"), ...unresolvedHexCandidates],
   hex_candidate_triage: candidateTriage,
+  hex_candidate_history: candidateHistories,
+  history_semantics: {
+    first_commit: "Earliest parent-before-child reachable commit containing the value; merge ancestry is evaluated against all available parents.",
+    present_in_commits: "Commit snapshots whose tree contains the value.",
+    events: ["FIRST_APPEARANCE", "REAPPEARED_AFTER_REMOVAL", "ADDED_AT_PATH", "PERSISTED", "MODIFIED_BLOB", "DISAPPEARED_FROM_PATH", "REMOVED_FROM_HISTORY"],
+    associations: "Each appearance records commit, path, full blob object id, and line. A commit/blob association alone is never treated as introduction evidence.",
+    scope: "Commit snapshots reachable from local refs; unreachable blobs are scanned for candidates but cannot be assigned historical commits unless a reachable commit contains them.",
+  },
   findings_third_party_public_constants: compact("THIRD_PARTY_PUBLIC_CONSTANT"),
   findings_not_a_credential: compact("NOT_A_CREDENTIAL"),
   findings_local_audit_probes: compact("LOCAL_AUDIT_PROBE"),
