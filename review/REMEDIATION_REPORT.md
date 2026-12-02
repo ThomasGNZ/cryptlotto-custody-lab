@@ -26,6 +26,7 @@ El informe JSON es la autoridad para el SHA completo de la instantánea escanead
 
 - `tests/audit/history-provenance.test.ts` contiene pruebas positivas y negativas para Safe codehash y escenarios de cronología histórica.
 - `scripts/scan-history.ts` ahora devuelve código 1 si quedan candidatos sin clasificar; no fuerza resultados favorables. El código 0 se devuelve solo si no hay hallazgos confirmados ni candidatos sin clasificar.
+- El detector de literales de passphrase exige una asignación con nombre de campo/variable de credencial; ya no interpreta una etiqueta en español seguida de un nombre de archivo como credencial. La prueba incluye el falso positivo histórico y casos positivos JSON/variable.
 - La evidencia final conserva identificadores no reversibles de forma práctica, commits, rutas y blobs, nunca valores de candidatos.
 
 ## Clasificación del escaneo final
@@ -50,7 +51,7 @@ Los 32 registros Safe son ocurrencias, no 32 hashes distintos. Se verificaron 8/
 
 | Comprobación | Estado | Resultado |
 |---|---|---|
-| `npm run test:history-audit` | **VERIFIED** | 8 aprobadas, 0 fallidas |
+| `npm run test:history-audit` | **VERIFIED** | 9 aprobadas, 0 fallidas |
 | `npm run typecheck` | **VERIFIED** | Exit code 0 |
 | `npm ls @safe-global/safe-deployments --depth=0` | **VERIFIED** | Dependencia directa 1.37.67 disponible localmente; no se instaló ni descargó nada durante la tarea |
 | Escáner de historial | **VERIFIED** | Exit code 0 tras completar el triage; evidencia y cobertura en JSON |

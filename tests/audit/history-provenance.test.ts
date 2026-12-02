@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { classifySafeCodeHash, parseSafeCodeHashOccurrence, type SafeCodeHashRecord } from "../../src/security/safeCodeHash.js";
 import { deriveValueHistories, type CommitSnapshot } from "../../src/security/historyProvenance.js";
+import { findSecretLiterals } from "../../src/security/secretLiterals.js";
 
 const hash = "a".repeat(64);
 const records: SafeCodeHashRecord[] = [{ chainId: 80002, version: "1.4.1", contract: "SafeL2", address: "0x1111111111111111111111111111111111111111", codeHash: hash }];
@@ -77,4 +78,10 @@ test("history distinguishes removal followed by a later reappearance", () => {
   ];
   const [history] = deriveValueHistories(snapshots);
   assert.deepEqual(history.events.map((e) => e.kind), ["FIRST_APPEARANCE", "REMOVED_FROM_HISTORY", "REAPPEARED_AFTER_REMOVAL"]);
+});
+
+test("credential literal detector finds key assignments without treating Spanish prose labels as credentials", () => {
+  assert.deepEqual(findSecretLiterals("- Auditoría de secretos: `docs/SECRET_HISTORY_AUDIT.md`."), []);
+  assert.equal(findSecretLiterals('LAB_PASSPHRASE="throwaway-example-value"').length, 1);
+  assert.equal(findSecretLiterals('{ "password": "throwaway-example-value" }').length, 1);
 });

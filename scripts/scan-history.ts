@@ -15,6 +15,7 @@ import { Mnemonic, Wallet, wordlists } from "ethers";
 import { KNOWN_PUBLIC_DEV_ADDRESSES } from "../src/security/keys.js";
 import { deriveValueHistories, type CommitSnapshot } from "../src/security/historyProvenance.js";
 import { classifySafeCodeHash, parseSafeCodeHashOccurrence, type SafeCodeHashRecord } from "../src/security/safeCodeHash.js";
+import { findSecretLiterals } from "../src/security/secretLiterals.js";
 import {
   getSafeL2SingletonDeployment, getProxyFactoryDeployment, getCompatibilityFallbackHandlerDeployment, getMultiSendDeployment,
   getMultiSendCallOnlyDeployment, getSignMessageLibDeployment, getCreateCallDeployment, getSimulateTxAccessorDeployment,
@@ -203,10 +204,10 @@ for (const [sha, t] of texts) {
     add(sha, name, synthetic && isTest(path) ? "TEST_VECTOR" : "REAL_SECRET_SUSPECTED", m.index!, m[0], synthetic ? "synthetic scanner test vector" : "credential-looking string");
   }
   // passphrase / password literals
-  for (const m of t.matchAll(/\b\w*(?:PASS(?:PHRASE|WORD)?|SECRET|PASSWORD)\w*\s*[:=]\s*["'`]([^"'`\n]{10,})["'`]/gi)) {
-    const val = m[1];
+  for (const m of findSecretLiterals(t)) {
+    const val = m.value;
     if (/^\s*(\$|<|process\.env|env\[)/.test(val) || /\bRead-Host\b/.test(val)) continue;
-    add(sha, "credential-literal", isTest(path) ? "THROWAWAY_TEST_CREDENTIAL" : "REVIEW", m.index!, val, isTest(path) ? "constant in a test; used only for temporary test keystores that are deleted after the test" : "literal outside tests: review");
+    add(sha, "credential-literal", isTest(path) ? "THROWAWAY_TEST_CREDENTIAL" : "REVIEW", m.index, val, isTest(path) ? "constant in a test; used only for temporary test keystores that are deleted after the test" : "literal outside tests: review");
   }
 }
 

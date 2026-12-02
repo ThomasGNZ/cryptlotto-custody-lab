@@ -9,7 +9,7 @@ Actualizado para la remediación local de Fase 3.6. No autoriza ni inicia otra f
 | Safe codehash | **VERIFIED** | Coincidencia local exacta de 8/8 registros entre `@safe-global/safe-deployments` v1.37.67 y fixture Safe 1.4.1; clasificador y pruebas negativas/positivas actualizados. |
 | Historial de candidatos | **VERIFIED** | Snapshots completos por commit y padres; primera aparición, persistencia, modificación de blob, cambio de ruta, eliminación y reaparición diferenciados. |
 | Escáner de historial | **VERIFIED** | 135 ocurrencias de candidatos triageadas; 112 valores distintos con historial; 0 candidatos sin clasificar y 0 secretos confirmados en la ejecución. Consultar JSON para SHA completo, métricas y eventos. |
-| `npm run test:history-audit` | **VERIFIED** | 8/8 pruebas aprobadas, sin fallos. No requiere red, Anvil ni despliegues. |
+| `npm run test:history-audit` | **VERIFIED** | 9/9 pruebas aprobadas, sin fallos. No requiere red, Anvil ni despliegues. |
 | `npm run typecheck` | **VERIFIED** | `tsc --noEmit` finalizó con exit code 0. |
 | `git diff --check` | **VERIFIED** | Sin errores de whitespace reportados. |
 | Slither | **BLOCKED** | Ejecutable no disponible; los 11 resultados anteriores son **REPORTED**, no reproducidos en esta remediación. |

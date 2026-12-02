@@ -46,7 +46,7 @@ Los dos defectos de metodología señalados en la auditoría independiente está
 
 | Comprobación | Estado | Resultado |
 |---|---|---|
-| `npm run test:history-audit` | **VERIFIED** | 8 pruebas, 8 aprobadas, 0 fallidas |
+| `npm run test:history-audit` | **VERIFIED** | 9 pruebas, 9 aprobadas, 0 fallidas |
 | `npm run typecheck` | **VERIFIED** | `tsc --noEmit`, exit code 0 |
 | `git diff --check` | **VERIFIED** | Sin errores de whitespace en los cambios revisados |
 | `npx tsx scripts/scan-history.ts` | **VERIFIED** | Exit code 0 tras triage completo; candidatos y cobertura detallados en JSON |
