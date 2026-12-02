@@ -98,6 +98,8 @@ const safeRecords: SafeCodeHashRecord[] = Object.entries(deploymentGetters).flat
 // ---- 3. detectors ----
 const findings: Finding[] = [];
 const candidateTriage: { id: string; value_id: string; path: string; line: number; classification: string; justification: string; review_status: "VERIFIED" | "REVIEW_REQUIRED" }[] = [];
+const rawValueByTriageId = new Map<string, string>();
+const verifiedSafeValues = new Map<string, SafeCodeHashRecord>();
 const wl = wordlists.en;
 const lineOf = (t: string, idx: number) => t.slice(0, idx).split("\n").length;
 const isTest = (p: string) => /^(tests?|test)\//.test(p);
@@ -165,6 +167,7 @@ for (const [sha, t] of texts) {
       if (trustedSafeRecord) {
         classification = "PUBLIC_SAFE_CODEHASH";
         justification = `Exact match to Safe v${trustedSafeRecord.version} chain ${trustedSafeRecord.chainId} ${trustedSafeRecord.contract} address/codeHash in pinned safe-deployments and matching versioned fixture.`;
+        verifiedSafeValues.set(m.replace(/^0x/i, "").toLowerCase(), trustedSafeRecord);
       } else if (path === "evidence/reports/summary.json" && /\"sha256\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
         classification = "HASH_EVIDENCE"; justification = "The candidate is the value of a sha256 evidence-integrity field, not signing key material.";
       } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"(?:hash|blockHash|transactionHash)\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
@@ -178,7 +181,9 @@ for (const [sha, t] of texts) {
       } else if (path === "lib/forge-std/test/StdUtils.t.sol" && (/bytes32 (?:salt|initcodeHash)/.test(context) || /assertEq\(initcodeHash,/.test(context))) {
         classification = "PUBLIC_TEST_DERIVATION"; justification = "The value is a CREATE2 salt or initcode hash explicitly used in the deterministic-address test and checked through its derived address.";
       }
-      candidateTriage.push({ id: `HXC-${String(candidateTriage.length + 1).padStart(3, "0")}`, value_id: valueIdFor(m), path, line, classification, justification, review_status: classification === "REVIEW_REQUIRED" ? "REVIEW_REQUIRED" : "VERIFIED" });
+      const triageId = `HXC-${String(candidateTriage.length + 1).padStart(3, "0")}`;
+      candidateTriage.push({ id: triageId, value_id: valueIdFor(m), path, line, classification, justification, review_status: classification === "REVIEW_REQUIRED" ? "REVIEW_REQUIRED" : "VERIFIED" });
+      rawValueByTriageId.set(triageId, m.replace(/^0x/i, "").toLowerCase());
     }
     else add(sha, "hex64-key-candidate", "HASH_OR_NON_KEY", idx, m, "32-byte value is not a valid secp256k1 scalar");
   }
@@ -203,6 +208,18 @@ for (const [sha, t] of texts) {
     if (/^\s*(\$|<|process\.env|env\[)/.test(val) || /\bRead-Host\b/.test(val)) continue;
     add(sha, "credential-literal", isTest(path) ? "THROWAWAY_TEST_CREDENTIAL" : "REVIEW", m.index!, val, isTest(path) ? "constant in a test; used only for temporary test keystores that are deleted after the test" : "literal outside tests: review");
   }
+}
+
+// Triage is attached to the candidate value, not to a convenient occurrence. Once one occurrence exactly
+// validates that value against the pinned Safe registry and matching fixture, other occurrences of the same
+// value inherit that value-level evidence; unmatched values remain REVIEW_REQUIRED.
+for (const candidate of candidateTriage) {
+  if (candidate.classification !== "REVIEW_REQUIRED") continue;
+  const record = verifiedSafeValues.get(rawValueByTriageId.get(candidate.id) ?? "");
+  if (!record) continue;
+  candidate.classification = "PUBLIC_SAFE_CODEHASH";
+  candidate.justification = `Same normalized value as an occurrence exactly validated against Safe v${record.version} chain ${record.chainId} ${record.contract} address/codeHash in the pinned deployment package and matching fixture.`;
+  candidate.review_status = "VERIFIED";
 }
 // Build per-value provenance from complete commit snapshots, so a commit is only called an introduction
 // when its parents lack the value. Blob changes, persistence, path moves and removals remain distinct events.
