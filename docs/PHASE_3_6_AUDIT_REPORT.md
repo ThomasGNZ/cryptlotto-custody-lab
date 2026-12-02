@@ -18,7 +18,7 @@ Se corrigieron los dos defectos de auditoría independientes: la clasificación 
 
 **VERIFIED:** se quitó la asociación que presentaba los blobs viejo/nuevo de un diff como commits de introducción. El nuevo historial compara snapshots completos de árboles parent-linked y distingue primera aparición, reaparición, persistencia, blob modificado, adición o desaparición en una ruta y eliminación del árbol. Cada aparición conserva SHA completo del commit, ruta, blob completo y línea.
 
-**VERIFIED:** las pruebas automatizadas cubren primera aparición, persistencia, cambio de blob, eliminación, migración de ruta y reaparición tras eliminación. Los blobs inalcanzables se escanean si están disponibles localmente; no se inventa una relación histórica cuando ningún árbol alcanzable los contiene.
+**VERIFIED:** las pruebas automatizadas cubren primera aparición, persistencia, cambio de blob, eliminación, migración de ruta, reaparición tras eliminación y ancestro no disponible. Si falta un padre relevante, el escáner deja `firstCommit` sin verificar en vez de inferirlo. Los blobs inalcanzables se escanean si están disponibles localmente; no se inventa una relación histórica cuando ningún árbol alcanzable los contiene.
 
 ## Severidad y riesgo residual
 
@@ -46,7 +46,7 @@ Los dos defectos de metodología señalados en la auditoría independiente está
 
 | Comprobación | Estado | Resultado |
 |---|---|---|
-| `npm run test:history-audit` | **VERIFIED** | 9 pruebas, 9 aprobadas, 0 fallidas |
+| `npm run test:history-audit` | **VERIFIED** | 10 pruebas, 10 aprobadas, 0 fallidas |
 | `npm run typecheck` | **VERIFIED** | `tsc --noEmit`, exit code 0 |
 | `git diff --check` | **VERIFIED** | Sin errores de whitespace en los cambios revisados |
 | `npx tsx scripts/scan-history.ts` | **VERIFIED** | Exit code 0 tras triage completo; candidatos y cobertura detallados en JSON |

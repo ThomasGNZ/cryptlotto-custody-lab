@@ -80,6 +80,15 @@ test("history distinguishes removal followed by a later reappearance", () => {
   assert.deepEqual(history.events.map((e) => e.kind), ["FIRST_APPEARANCE", "REMOVED_FROM_HISTORY", "REAPPEARED_AFTER_REMOVAL"]);
 });
 
+test("history with an unavailable parent does not claim a verified first commit", () => {
+  const [history] = deriveValueHistories([
+    { commit: "child", parents: ["missing-parent"], occurrences: [{ valueId: "v1", path: "a", blob: "blob1", line: 1 }] },
+  ]);
+  assert.equal(history.firstCommit, null);
+  assert.equal(history.ancestryComplete, false);
+  assert.equal(history.events[0].kind, "FIRST_APPEARANCE_UNVERIFIED");
+});
+
 test("credential literal detector finds key assignments without treating Spanish prose labels as credentials", () => {
   assert.deepEqual(findSecretLiterals("- Auditoría de secretos: `docs/SECRET_HISTORY_AUDIT.md`."), []);
   assert.deepEqual(findSecretLiterals('return statuses.length ? "PASS" : "throwaway-example-value";'), []);

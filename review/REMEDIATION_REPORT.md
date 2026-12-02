@@ -20,6 +20,7 @@ El informe JSON es la autoridad para el SHA completo de la instantánea escanead
 
 - `src/security/historyProvenance.ts` compara snapshots de árboles completos con todos los padres locales disponibles.
 - El JSON registra la primera aparición, presencia por commit, apariciones por ruta/blob/línea y eventos de persistencia, cambio de blob, adición o desaparición de ruta, eliminación y reaparición.
+- Si falta un padre relevante, la historia marca `ancestryComplete: false`, deja `firstCommit` como `null` y no presenta el primer commit visible como introducción verificada.
 - La relación antigua entre diff de blob y lista de commits fue retirada como evidencia de introducción.
 
 ### Pruebas y evidencia
@@ -51,7 +52,7 @@ Los 32 registros Safe son ocurrencias, no 32 hashes distintos. Se verificaron 8/
 
 | Comprobación | Estado | Resultado |
 |---|---|---|
-| `npm run test:history-audit` | **VERIFIED** | 9 aprobadas, 0 fallidas |
+| `npm run test:history-audit` | **VERIFIED** | 10 aprobadas, 0 fallidas |
 | `npm run typecheck` | **VERIFIED** | Exit code 0 |
 | `npm ls @safe-global/safe-deployments --depth=0` | **VERIFIED** | Dependencia directa 1.37.67 disponible localmente; no se instaló ni descargó nada durante la tarea |
 | Escáner de historial | **VERIFIED** | Exit code 0 tras completar el triage; evidencia y cobertura en JSON |

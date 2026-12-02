@@ -16,7 +16,7 @@ Las pruebas negativas rechazan valores arbitrarios en una tabla con aspecto de S
 
 ## Trazabilidad
 
-`hex_candidate_history` deriva la cronología de snapshots de árboles completos de commits alcanzables desde las refs locales. Cada aparición incluye commit completo, ruta, blob completo y línea. Distingue `FIRST_APPEARANCE`, `REAPPEARED_AFTER_REMOVAL`, `ADDED_AT_PATH`, `PERSISTED`, `MODIFIED_BLOB`, `DISAPPEARED_FROM_PATH` y `REMOVED_FROM_HISTORY`.
+`hex_candidate_history` deriva la cronología de snapshots de árboles completos de commits alcanzables desde las refs locales. Cada aparición incluye commit completo, ruta, blob completo y línea. Distingue `FIRST_APPEARANCE`, `FIRST_APPEARANCE_UNVERIFIED`, `REAPPEARED_AFTER_REMOVAL`, `ADDED_AT_PATH`, `PERSISTED`, `MODIFIED_BLOB`, `DISAPPEARED_FROM_PATH` y `REMOVED_FROM_HISTORY`. Cada valor expone `ancestryComplete`; con padres relevantes ausentes, `firstCommit` queda `null` y no se declara una introducción verificada.
 
 Un blob asociado a un commit no se interpreta como prueba de introducción. La primera aparición se determina comparando el valor con los árboles de todos los padres. Los objetos no alcanzables se escanean como blobs, pero no se les atribuye una fecha o commit cuando no existe una relación de árbol alcanzable que lo demuestre. El inventario registra 17 blobs inalcanzables disponibles localmente; cero blobs binarios o mayores de 2 MiB se omitieron.
 

@@ -16,12 +16,13 @@ export interface ProvenanceEvent {
   path: string;
   blob: string;
   line: number;
-  kind: "FIRST_APPEARANCE" | "REAPPEARED_AFTER_REMOVAL" | "ADDED_AT_PATH" | "PERSISTED" | "MODIFIED_BLOB" | "DISAPPEARED_FROM_PATH" | "REMOVED_FROM_HISTORY";
+  kind: "FIRST_APPEARANCE" | "FIRST_APPEARANCE_UNVERIFIED" | "REAPPEARED_AFTER_REMOVAL" | "ADDED_AT_PATH" | "PERSISTED" | "MODIFIED_BLOB" | "DISAPPEARED_FROM_PATH" | "REMOVED_FROM_HISTORY";
 }
 
 export interface ValueHistory {
   valueId: string;
   firstCommit: string | null;
+  ancestryComplete: boolean;
   presentInCommits: string[];
   appearances: Array<{ commit: string; path: string; blob: string; line: number }>;
   events: ProvenanceEvent[];
@@ -41,20 +42,24 @@ export function deriveValueHistories(snapshots: readonly CommitSnapshot[]): Valu
     const events: ProvenanceEvent[] = [];
     const presentInCommits: string[] = [];
     let firstCommit: string | null = null;
+    let ancestryComplete = true;
 
     for (const snapshot of snapshots) {
       const current = snapshot.occurrences.filter((o) => o.valueId === valueId);
+      const missingParents = snapshot.parents.filter((id) => !byCommit.has(id));
       const parents = snapshot.parents.map((id) => byCommit.get(id)).filter((p): p is CommitSnapshot => Boolean(p));
       const parentOccurrences = parents.flatMap((p) => p.occurrences.filter((o) => o.valueId === valueId));
       const parentAnywhere = parentOccurrences.length > 0;
+      if (missingParents.length && (current.length > 0 || parentAnywhere)) ancestryComplete = false;
       if (current.length) {
         presentInCommits.push(snapshot.commit);
         const hasPriorOccurrence = appearances.length > 0;
-        if (!parentAnywhere && firstCommit === null) firstCommit = snapshot.commit;
+        if (!parentAnywhere && firstCommit === null && missingParents.length === 0) firstCommit = snapshot.commit;
         for (const occurrence of current) {
           appearances.push({ commit: snapshot.commit, ...occurrence });
           const samePath = parentOccurrences.filter((p) => p.path === occurrence.path);
-          if (!parentAnywhere && !hasPriorOccurrence) events.push({ ...occurrence, commit: snapshot.commit, kind: "FIRST_APPEARANCE" });
+          if (!parentAnywhere && !hasPriorOccurrence && missingParents.length) events.push({ ...occurrence, commit: snapshot.commit, kind: "FIRST_APPEARANCE_UNVERIFIED" });
+          else if (!parentAnywhere && !hasPriorOccurrence) events.push({ ...occurrence, commit: snapshot.commit, kind: "FIRST_APPEARANCE" });
           else if (!parentAnywhere) events.push({ ...occurrence, commit: snapshot.commit, kind: "REAPPEARED_AFTER_REMOVAL" });
           else if (samePath.length === 0) events.push({ ...occurrence, commit: snapshot.commit, kind: "ADDED_AT_PATH" });
           else if (samePath.every((p) => p.blob !== occurrence.blob)) events.push({ ...occurrence, commit: snapshot.commit, kind: "MODIFIED_BLOB" });
@@ -68,7 +73,7 @@ export function deriveValueHistories(snapshots: readonly CommitSnapshot[]): Valu
         }
       }
     }
-    result.push({ valueId, firstCommit, presentInCommits, appearances, events });
+    result.push({ valueId, firstCommit: ancestryComplete ? firstCommit : null, ancestryComplete, presentInCommits, appearances, events });
   }
   return result;
 }

@@ -230,6 +230,7 @@ for (const commit of commitIds) {
   const fields = git(["show", "-s", "--format=%H %P", commit]).trim().split(" ");
   commitParents.set(commit, fields.slice(1));
 }
+const missingParentSnapshotLinks = [...commitParents.values()].flat().filter((parent) => !commitParents.has(parent)).length;
 const lineNumber = (content: string, offset: number) => content.slice(0, offset).split("\n").length;
 const provenanceSnapshots: CommitSnapshot[] = commitIds.map((commit) => {
   const occurrences: CommitSnapshot["occurrences"] = [];
@@ -328,6 +329,7 @@ const report = {
     blobs_scanned_as_text: texts.size, skipped_binary: skippedBinary, skipped_over_2MiB: skippedBig, bytes_scanned: scannedBytes,
     unreachable_blobs: unreachable, paths_ever_committed: everPaths.size, deleted_paths: deletedPaths.size,
     commit_messages_scanned: true, remote_refs: remote,
+    missing_parent_snapshot_links: missingParentSnapshotLinks,
     remote_live_check: { status: remoteCheck.status === 0 ? "VERIFIED" : "BLOCKED", exit_code: remoteCheck.status, error_code: (remoteCheck.error as NodeJS.ErrnoException | undefined)?.code ?? null, error_category: remoteErrorCategory },
     remote_tracking_refs_available: remoteTrackingRefs,
     head_commit_in_all_refs: allCommitIds.has(head),
@@ -363,8 +365,9 @@ const report = {
   history_semantics: {
     first_commit: "Earliest parent-before-child reachable commit containing the value; merge ancestry is evaluated against all available parents.",
     present_in_commits: "Commit snapshots whose tree contains the value.",
-    events: ["FIRST_APPEARANCE", "REAPPEARED_AFTER_REMOVAL", "ADDED_AT_PATH", "PERSISTED", "MODIFIED_BLOB", "DISAPPEARED_FROM_PATH", "REMOVED_FROM_HISTORY"],
+    events: ["FIRST_APPEARANCE", "FIRST_APPEARANCE_UNVERIFIED", "REAPPEARED_AFTER_REMOVAL", "ADDED_AT_PATH", "PERSISTED", "MODIFIED_BLOB", "DISAPPEARED_FROM_PATH", "REMOVED_FROM_HISTORY"],
     associations: "Each appearance records commit, path, full blob object id, and line. A commit/blob association alone is never treated as introduction evidence.",
+    completeness: "Each value history exposes ancestryComplete; if a relevant parent snapshot is unavailable, firstCommit is null and an unverified event is emitted.",
     scope: "Commit snapshots reachable from local refs; unreachable blobs are scanned for candidates but cannot be assigned historical commits unless a reachable commit contains them.",
   },
   findings_third_party_public_constants: compact("THIRD_PARTY_PUBLIC_CONSTANT"),
