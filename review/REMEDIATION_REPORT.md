@@ -76,6 +76,7 @@ Las correcciones se guardaron en commits locales descriptivos, sin amend, reset,
 - `877ec28` — Safe deployments como dependencia directa fijada.
 - `ae7dd37` — ajuste del detector de literales passphrase y documentación.
 - `f76a8ec` — falsos positivos de prose evitados con pruebas negativas/positivas.
+- `3987aa5` — procedencia no verificada cuando falta un snapshot padre, con cobertura en pruebas.
 
 Los commits adicionales de documentación, evidencia y artefactos de revisión se enumeran en `git log`. `master` sigue siendo local y está por delante de la ref local `origin/master`; la conexión DNS impidió validar el remoto vivo.
 
