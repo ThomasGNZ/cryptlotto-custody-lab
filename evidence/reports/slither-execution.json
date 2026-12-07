@@ -1,7 +1,8 @@
 {
-  "generated_at": "2026-12-01T19:44:05.587Z",
-  "head": "98437c5d2f1fc2de1b868b831e5b4e278bb48e40",
-  "executable": "slither",
+  "generated_at": "2026-12-07T17:30:12.182Z",
+  "head": "214eefa2b41428933518ca4f8c5747aa0b968312",
+  "executable": "slither (isolated temp venv)",
+  "executable_name": "slither.exe",
   "argv": [
     ".",
     "--filter-paths",
@@ -10,14 +11,11 @@
     "evidence/reports/slither-raw.json"
   ],
   "command": "slither . --filter-paths node_modules|lib/|test/|script/ --json evidence/reports/slither-raw.json",
-  "stdout": "",
-  "stderr": "",
-  "process_exit_code": null,
+  "stdout": "'forge clean' running (wd: <user-home>\\Documents\\CryptoAD\\cryptlotto-custody-lab)\r\n'forge config --json' running\r\n'forge build --build-info --deny never --skip ./test/** ./script/** --force' running (wd: <user-home>\\Documents\\CryptoAD\\cryptlotto-custody-lab)\r\n",
+  "stderr": "\r\nDetector: uninitialized-local\r\nTestBatch._independent(bytes32,TestBatch.Op[]).ok (contracts/TestBatch.sol#73) is a local variable never initialized\r\nReference: https://github.com/crytic/slither/wiki/Detector-Documentation#uninitialized-local-variables\r\n\r\nDetector: missing-zero-check\r\nMockGuard.constructor(address).denied (contracts/mocks/MockGuard.sol#9) lacks a zero-check on :\r\n\t\t- deniedTarget = denied (contracts/mocks/MockGuard.sol#10)\r\nReference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation\r\n\r\nDetector: calls-loop\r\nTestBatch._atomic(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#62-69) has external calls inside a loop: ok = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#65)\r\n\tCalls stack containing the loop:\r\n\t\tTestBatch.atomicTransfers(TestBatch.Op[])\r\nTestBatch._atomic(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#62-69) has external calls inside a loop: ok = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#65)\r\n\tCalls stack containing the loop:\r\n\t\tTestBatch.atomicTransfersWithHash(bytes32,TestBatch.Op[])\r\nTestBatch._independent(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#71-82) has external calls inside a loop: r = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#74-78)\r\n\tCalls stack containing the loop:\r\n\t\tTestBatch.independentTransfers(TestBatch.Op[])\r\nTestBatch._independent(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#71-82) has external calls inside a loop: r = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#74-78)\r\n\tCalls stack containing the loop:\r\n\t\tTestBatch.independentTransfersWithHash(bytes32,TestBatch.Op[])\r\nReference: https://github.com/crytic/slither/wiki/Detector-Documentation/#calls-inside-a-loop\r\n\r\nDetector: reentrancy-events\r\nReentrancy in TestBatch._atomic(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#62-69):\r\n\tExternal calls:\r\n\t- ok = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#65)\r\n\tEvent emitted after the call(s):\r\n\t- OpExecuted(h,i,ops[i].id,ops[i].to,ops[i].amount,true) (contracts/TestBatch.sol#67)\r\nReentrancy in TestBatch._independent(bytes32,TestBatch.Op[]) (contracts/TestBatch.sol#71-82):\r\n\tExternal calls:\r\n\t- r = token.transferFrom(msg.sender,ops[i].to,ops[i].amount) (contracts/TestBatch.sol#74-78)\r\n\tEvent emitted after the call(s):\r\n\t- OpExecuted(h,i,ops[i].id,ops[i].to,ops[i].amount,ok) (contracts/TestBatch.sol#80)\r\nReference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-4\r\n\r\nDetector: assembly\r\nDelegateWriter.overwriteSlot0(address) (contracts/mocks/DelegateWriter.sol#7-11) uses assembly\r\n\t- INLINE ASM (contracts/mocks/DelegateWriter.sol#8-10)\r\nReference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage\r\n\r\nDetector: constable-states\r\nMockGuard.blockDelegate (contracts/mocks/MockGuard.sol#7) should be constant \r\nReference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-constant\r\n\r\nDetector: immutable-states\r\nMockGuard.deniedTarget (contracts/mocks/MockGuard.sol#6) should be immutable \r\nReference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable\r\n. analyzed (28 contracts with 102 detectors), 11 result(s) found\r\nINFO:Slither:evidence/reports/slither-raw.json exists already, the overwrite is prevented\r\n",
+  "process_exit_code": 4294967295,
   "process_signal": null,
-  "spawn_error": {
-    "code": "ENOENT",
-    "message": "spawnSync slither ENOENT"
-  },
-  "wrapper_exit_code": 127,
-  "note": "Wrapper exit is the child exit status; 127 is used only when the executable could not be started (spawn error)."
+  "spawn_error": null,
+  "wrapper_exit_code": 4294967295,
+  "note": "Wrapper exit is the child exit status; 127 is used only when the executable could not be started (spawn error). Local filesystem paths are redacted."
 }

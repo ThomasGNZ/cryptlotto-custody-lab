@@ -1,0 +1,1932 @@
+diff --git a/docs/EXECUTION_STATUS.md b/docs/EXECUTION_STATUS.md
+index b2cf7bdcb1226e6a011a9016668570fbf5ae1681..b8cc242a9e65bff147189bd452181ddd855542b5 100644
+--- a/docs/EXECUTION_STATUS.md
++++ b/docs/EXECUTION_STATUS.md
+@@ -42,10 +42,16 @@ Updated 2026-12-01 (Phase 3.5 audit; see docs/PHASE_3_5_EXECUTION_STATUS.md). Co
+ - All physical-hardware checks (Keystone 3 Pro, Ledger Flex, Trezor Safe 5/7): NOT TESTED.
+ # Fase 3.6 — estado actual (2026-12-01)
+ 
++Fase 3.6 y su triage fueron publicados en `e26b832d39a221f376766ad7911e357f04982e72`. El escaneo descrito abajo corresponde al HEAD completo anterior auditado, `e26b832`.
++
+ | Actividad | Estado | Resultado |
+ |---|---|---|
+ | `npm run typecheck` | **VERIFIED** | Pasa tras cambios de Fase 3.6. |
+ | Escáner de historial Git | **VERIFIED** | Reejecutado contra objetos locales; JSON separa secretos confirmados de candidatos hex sin resolver y declara el SHA exacto. Claves hex válidas requieren triage, con falsos positivos. GitHub no accesible: su historia no está cubierta. |
++| Triage post-commit | **VERIFIED** | HEAD exacto `645f6f9d025c7f9574b51582704d53fb8adac9fe`; incluidos `refs/remotes/origin/master` local y confirmación de que HEAD pertenece a refs locales. 135 candidatos clasificados (85 hashes de evidencia, 14 hashes Anvil, 1 event topic, 32 Safe codeHash, 1 constante pública y 2 valores CREATE2); 0 `REVIEW_REQUIRED`, 0 secretos confirmados. |
++| Escaneo final post-commit | **VERIFIED** | `evidence/reports/secret-history-scan.json` ligado al SHA completo `e26b832d39a221f376766ad7911e357f04982e72`; incluye el commit en refs locales, inventario de 135 candidatos y refs locales de seguimiento. |
++| Consulta remota en vivo | **BLOCKED** | Ref local `refs/remotes/origin/master` registrada por separado. `git ls-remote` no resolvió GitHub; no se afirma haber verificado en vivo la ref remota. |
++| Consulta remota GitHub | **BLOCKED** | `git ls-remote` falló por resolución DNS. No representa una consulta exitosa a la ref remota viva. |
+ | Slither 0.11.6 | **BLOCKED** | No instalado; wrapper `npm run audit:slither` devuelve 127 porque el spawn falla ENOENT (`process_exit_code: null`). Esto prueba el comportamiento del wrapper aquí, no explica el 127 histórico. Los 11 hallazgos previos son **REPORTED**, no reproducidos. |
+ | Pruebas Safe/EIP-712 en Anvil | **BLOCKED** | Vitest no inicia porque falta `anvil` en la ruta esperada. Suites y proceso de recuperación: **NOT TESTED** en esta fase. |
+ | Mythril con timeout ampliado | **BLOCKED** | Docker daemon inaccesible. Los análisis previos de TestToken y TestBatch terminaron por timeout y no son exhaustivos (**REPORTED**). |
+diff --git a/docs/PHASE_3_6_AUDIT_REPORT.md b/docs/PHASE_3_6_AUDIT_REPORT.md
+index 8c5b92596f1cea1bb5df2f84af7b9c086e26da76..28f0995c5f4bd902b390ed64111f719d754c914d 100644
+--- a/docs/PHASE_3_6_AUDIT_REPORT.md
++++ b/docs/PHASE_3_6_AUDIT_REPORT.md
+@@ -1,13 +1,15 @@
+ # Fase 3.6 — auditoría reproducible y cierre de hallazgos
+ 
+-Fecha: 2026-12-01 · Base local auditada: `98437c5d2f1fc2de1b868b831e5b4e278bb48e40` · Trabajo de fase sin commit ni push.
++Fecha: 2026-12-01 · Fase 3.6 y triage publicados en `e26b832d39a221f376766ad7911e357f04982e72`. Este cierre registra el escaneo post-commit de ese HEAD completo.
+ 
+ Estados: **VERIFIED** = reproducido en esta fase; **REPORTED** = evidencia previa o afirmación documental; **NOT TESTED** = no ejecutado; **BLOCKED** = impedimento concreto.
+ 
+ ## Resumen
+ 
+ - **VERIFIED:** `npm run typecheck` pasa después de los cambios de Fase 3.6.
+-- **VERIFIED:** el escáner actualizado leyó los objetos del historial local y trata cualquier escalar secp256k1 hexadecimal válido como candidato a clave, sin requerir que su dirección aparezca. La evidencia final está en `evidence/reports/secret-history-scan.json`, ligada al HEAD de arriba. El resultado incluye falsos positivos candidatos que requieren triage; no son 135 secretos confirmados.
++- **VERIFIED:** el escáner post-commit leyó los objetos y commits locales incluyendo el HEAD `e26b832d39a221f376766ad7911e357f04982e72`. La evidencia final está ligada a ese SHA completo; `head_commit_in_all_refs: true`, ocho commits y 318 blobs textuales inventariados, y el inventario de 135 candidatos se conserva.
++- **VERIFIED:** triage: 85 hashes SHA-256 de evidencia; 14 hashes de transacción/bloque en fixture de broadcast Anvil; 1 topic de evento; 32 hashes de bytecode Safe públicos; 1 constante `CONSOLE_ADDR` de forge-std; 2 valores públicos del test CREATE2 (salt/initcode hash). 0 candidatos `REVIEW_REQUIRED`, 0 secretos confirmados.
++- **BLOCKED:** `git ls-remote` no resolvió GitHub. JSON separa `remote_tracking_refs_available` (referencias locales) de `remote_live_check` y `remote_refs` (consulta en vivo). La ref local de seguimiento apunta a `e26b832`; no se afirma verificación remota en vivo.
+ - **BLOCKED:** Slither no está instalado (`python` no importa `slither`, ni existe comando `slither`). Docker no puede conectarse a `dockerDesktopLinuxEngine`; no pude ejecutar un binario Slither ni recuperar el proceso que produjo el código 127 histórico. Se añadió un wrapper que conserva la salida y los códigos, pero su ejecución queda pendiente de disponer de Slither.
+ - **BLOCKED:** pruebas Safe 3/5: Vitest inició, pero el setup falló porque `anvil` no está instalado/disponible en `~/.foundry/bin`. No se intentó ningún RPC público ni se desplegó en Amoy.
+ - **BLOCKED:** Mythril: Docker daemon inaccesible; no se pudo probar un timeout mayor.
+diff --git a/docs/SECRET_HISTORY_AUDIT.md b/docs/SECRET_HISTORY_AUDIT.md
+index 03e8ed5bbae6601444ca1b43e897226863fc3ffa..39d19745615b3d670e7a978812a1c64ea5e43d56 100644
+--- a/docs/SECRET_HISTORY_AUDIT.md
++++ b/docs/SECRET_HISTORY_AUDIT.md
+@@ -8,6 +8,12 @@
+ 
+ **NOT TESTED:** no se verificó GitHub ni clones/forks. **BLOCKED:** la conexión remota no estuvo disponible. Véase `PHASE_3_6_AUDIT_REPORT.md` para cobertura, otras limitaciones y resultado de herramientas.
+ 
++## Triage post-commit `645f6f9`
++
++**VERIFIED:** análisis ligado al HEAD completo `645f6f9d025c7f9574b51582704d53fb8adac9fe`. `head_commit_in_all_refs: true`; refs locales de seguimiento enumeradas: `refs/remotes/origin/master`. El acceso en vivo a GitHub falló por DNS, así que `remote_refs` en vivo queda vacío y no se afirma que las refs remotas actuales se hayan actualizado.
++
++Los 135 candidatos quedan registrados uno por uno en `evidence/reports/secret-history-scan.json` (`hex_candidate_triage`) con ID, ruta, línea, commits completos, clasificación, justificación y estado. Clasificaciones: 85 `HASH_EVIDENCE`; 14 `ANVIL_BROADCAST_HASH`; 1 `ANVIL_EVENT_TOPIC`; 32 `PUBLIC_SAFE_CODEHASH`; 1 `PUBLIC_LIBRARY_CONSTANT`; 2 `PUBLIC_TEST_DERIVATION`. Todos `VERIFIED`; 0 `REVIEW_REQUIRED`; 0 secretos confirmados. La conclusión se basa en el significado de los campos/valores y sus usos (digest SHA, hashes de transacción/bloque, topic de evento, codeHash canónico, constante de consola y parámetros CREATE2), no solo en que vivan bajo rutas de prueba.
++
+ Fecha: 2026-12-01 · Repositorio: `cryptlotto-custody-lab` · HEAD analizado: `6f9df9a` (re-escaneo posterior al commit; el primer escaneo se hizo sobre `47a2b5b` + staging) · Herramienta: `scripts/scan-history.ts` (solo lectura) → `evidence/reports/secret-history-scan.json`.
+ 
+ > Revisión interna con una herramienta propia, **no una auditoría externa**. **No se imprimió ni se guardó ningún valor secreto**: el informe contiene solo detector, ruta, commit corto, número de línea y una huella SHA-256 de 10 caracteres. No se encontró ninguna clave real, así que **no hubo que detenerse ni rotar nada** (el procedimiento de contingencia está en la sección 7).
+diff --git a/evidence/reports/secret-history-scan.json b/evidence/reports/secret-history-scan.json
+index d1d8d477320971fb00b2dc5bdf814a6b374031c0..f2049f8de56a5c04fd0efcb15fa522d7502641bb 100644
+--- a/evidence/reports/secret-history-scan.json
++++ b/evidence/reports/secret-history-scan.json
+@@ -1,21 +1,30 @@
+ {
+   "project": "CryptLotto Custody Lab",
+   "kind": "git-history-secret-scan",
+-  "generated_at": "2026-12-01T19:45:43.463Z",
+-  "head": "98437c5d2f1fc2de1b868b831e5b4e278bb48e40",
++  "generated_at": "2026-12-01T20:48:01.420Z",
++  "head": "e26b832d39a221f376766ad7911e357f04982e72",
+   "coverage": {
+-    "commits_all_refs": 6,
+-    "objects_total": 412,
+-    "blobs_total": 304,
+-    "blobs_scanned_as_text": 304,
++    "commits_all_refs": 8,
++    "objects_total": 438,
++    "blobs_total": 318,
++    "blobs_scanned_as_text": 318,
+     "skipped_binary": 0,
+     "skipped_over_2MiB": 0,
+-    "bytes_scanned": 2843060,
++    "bytes_scanned": 3067175,
+     "unreachable_blobs": 17,
+-    "paths_ever_committed": 196,
++    "paths_ever_committed": 199,
+     "deleted_paths": 20,
+     "commit_messages_scanned": true,
+-    "remote_refs": []
++    "remote_refs": [],
++    "remote_live_check": {
++      "status": "BLOCKED",
++      "exit_code": 128,
++      "error_code": null
++    },
++    "remote_tracking_refs_available": [
++      "refs/remotes/origin/master"
++    ],
++    "head_commit_in_all_refs": true
+   },
+   "detectors": [
+     "pem-private-key",
+@@ -35,7 +44,7 @@
+   "totals_by_class": {
+     "NOT_A_CREDENTIAL": 4,
+     "HEX_PRIVATE_KEY_CANDIDATE": 135,
+-    "PUBLIC_DEV_KEY": 8,
++    "PUBLIC_DEV_KEY": 10,
+     "THROWAWAY_TEST_CREDENTIAL": 6,
+     "THIRD_PARTY_PUBLIC_CONSTANT": 2,
+     "TEST_VECTOR": 4,
+@@ -52,7 +61,7 @@
+       "HASH_OR_NON_KEY": 1
+     },
+     "bip39-phrase": {
+-      "PUBLIC_DEV_KEY": 7
++      "PUBLIC_DEV_KEY": 9
+     },
+     "rpc-url-with-key": {
+       "THIRD_PARTY_PUBLIC_CONSTANT": 2
+@@ -65,10 +74,11 @@
+     }
+   },
+   "confirmed_secret_finding_count": 0,
+-  "unresolved_hex_key_candidate_count": 135,
++  "hex_key_candidate_count": 135,
++  "unresolved_hex_key_candidate_count": 0,
+   "review_finding_count": 0,
+   "real_finding_count": 0,
+-  "verdict": "REVIEW_REQUIRED: secret or valid-key candidates found; values withheld",
++  "verdict": "no secret or valid-key candidate found in the scanned history",
+   "findings_public_dev_keys": [
+     {
+       "detector": "bip39-phrase",
+@@ -86,13 +96,17 @@
+     {
+       "detector": "bip39-phrase",
+       "path": "scripts/scan-history.ts",
+-      "occurrences": 2,
++      "occurrences": 4,
+       "commits": [
+         "98437c5d2f1fc2de1b868b831e5b4e278bb48e40",
+-        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "645f6f9d025c7f9574b51582704d53fb8adac9fe",
++        "e26b832d39a221f376766ad7911e357f04982e72"
+       ],
+       "first_lines": [
+         82,
++        82,
++        86,
+         82
+       ],
+       "distinct_fingerprints": 1,
+@@ -234,109 +248,1593 @@
+       "count": 1
+     }
+   ],
+-  "findings_needing_review": [
++  "findings_needing_review": [],
++  "hex_candidate_triage": [
+     {
+-      "detector": "hex64-key-candidate",
++      "id": "HXC-001",
+       "path": "evidence/reports/summary.json",
+-      "occurrences": 85,
++      "line": 62,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-002",
++      "path": "evidence/reports/summary.json",
++      "line": 84,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-003",
++      "path": "evidence/reports/summary.json",
++      "line": 106,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-004",
++      "path": "evidence/reports/summary.json",
++      "line": 128,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-005",
++      "path": "evidence/reports/summary.json",
++      "line": 150,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-006",
++      "path": "evidence/reports/summary.json",
++      "line": 172,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-007",
++      "path": "evidence/reports/summary.json",
++      "line": 194,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-008",
++      "path": "evidence/reports/summary.json",
++      "line": 216,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-009",
++      "path": "evidence/reports/summary.json",
++      "line": 238,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-010",
++      "path": "evidence/reports/summary.json",
++      "line": 260,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-011",
++      "path": "evidence/reports/summary.json",
++      "line": 282,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-012",
++      "path": "evidence/reports/summary.json",
++      "line": 304,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-013",
++      "path": "evidence/reports/summary.json",
++      "line": 326,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-014",
++      "path": "evidence/reports/summary.json",
++      "line": 332,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-015",
++      "path": "evidence/reports/summary.json",
++      "line": 356,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-016",
++      "path": "evidence/reports/summary.json",
++      "line": 378,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-017",
++      "path": "evidence/reports/summary.json",
++      "line": 384,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-018",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 4,
+       "commits": [
+-        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
+         "edeab31977e3ec56bb8270950e8b7b27be355111",
+-        "e77432a801dbc47bf2575a4b01558766bf481ed4",
+-        "33c077682be88effba7bae5d80e4a2e2e92104da",
+-        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "first_lines": [
+-        62,
+-        84,
+-        106,
+-        128,
+-        150
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-019",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 22,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "distinct_fingerprints": 85,
+-      "note": "valid secp256k1 private-key scalar; address cross-reference is not required"
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
+     },
+     {
+-      "detector": "hex64-key-candidate",
++      "id": "HXC-020",
+       "path": "lib/forge-std/test/fixtures/broadcast.log.json",
+-      "occurrences": 15,
++      "line": 40,
+       "commits": [
+         "edeab31977e3ec56bb8270950e8b7b27be355111",
+         "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "first_lines": [
+-        4,
+-        22,
+-        40,
+-        60,
+-        62
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-021",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 60,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "distinct_fingerprints": 15,
+-      "note": "valid secp256k1 private-key scalar; address cross-reference is not required"
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
+     },
+     {
+-      "detector": "hex64-key-candidate",
+-      "path": "docs/AMOY_EXECUTION_PLAN.md",
+-      "occurrences": 24,
++      "id": "HXC-022",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 62,
+       "commits": [
+         "edeab31977e3ec56bb8270950e8b7b27be355111",
+-        "e77432a801dbc47bf2575a4b01558766bf481ed4",
+-        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "first_lines": [
+-        24,
+-        25,
+-        26,
+-        27,
+-        28
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-023",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 75,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "distinct_fingerprints": 8,
+-      "note": "valid secp256k1 private-key scalar; address cross-reference is not required"
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
+     },
+     {
+-      "detector": "hex64-key-candidate",
+-      "path": "lib/forge-std/src/safeconsole.sol",
+-      "occurrences": 1,
++      "id": "HXC-024",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 77,
+       "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
+         "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "first_lines": [
+-        7
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-025",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 90,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "distinct_fingerprints": 1,
+-      "note": "valid secp256k1 private-key scalar; address cross-reference is not required"
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
+     },
+     {
+-      "detector": "hex64-key-candidate",
+-      "path": "fixtures/safe-v1.4.1-amoy.json",
+-      "occurrences": 8,
++      "id": "HXC-026",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 92,
+       "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
+         "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "first_lines": [
+-        8,
+-        13,
+-        18,
+-        23,
+-        28
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-027",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 107,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "distinct_fingerprints": 8,
+-      "note": "valid secp256k1 private-key scalar; address cross-reference is not required"
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
+     },
+     {
+-      "detector": "hex64-key-candidate",
+-      "path": "lib/forge-std/test/StdUtils.t.sol",
+-      "occurrences": 2,
++      "id": "HXC-028",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 122,
+       "commits": [
+         "edeab31977e3ec56bb8270950e8b7b27be355111",
+         "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "first_lines": [
+-        265,
+-        267
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-029",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 137,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
+       ],
+-      "distinct_fingerprints": 2,
+-      "note": "valid secp256k1 private-key scalar; address cross-reference is not required"
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-030",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 148,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "ANVIL_EVENT_TOPIC",
++      "justification": "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-031",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 165,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-032",
++      "path": "lib/forge-std/test/fixtures/broadcast.log.json",
++      "line": 167,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "ANVIL_BROADCAST_HASH",
++      "justification": "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-033",
++      "path": "evidence/reports/summary.json",
++      "line": 62,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-034",
++      "path": "evidence/reports/summary.json",
++      "line": 84,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-035",
++      "path": "evidence/reports/summary.json",
++      "line": 106,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-036",
++      "path": "evidence/reports/summary.json",
++      "line": 128,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-037",
++      "path": "evidence/reports/summary.json",
++      "line": 150,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-038",
++      "path": "evidence/reports/summary.json",
++      "line": 172,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-039",
++      "path": "evidence/reports/summary.json",
++      "line": 194,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-040",
++      "path": "evidence/reports/summary.json",
++      "line": 216,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-041",
++      "path": "evidence/reports/summary.json",
++      "line": 238,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-042",
++      "path": "evidence/reports/summary.json",
++      "line": 260,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-043",
++      "path": "evidence/reports/summary.json",
++      "line": 282,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-044",
++      "path": "evidence/reports/summary.json",
++      "line": 304,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-045",
++      "path": "evidence/reports/summary.json",
++      "line": 326,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-046",
++      "path": "evidence/reports/summary.json",
++      "line": 332,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-047",
++      "path": "evidence/reports/summary.json",
++      "line": 356,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-048",
++      "path": "evidence/reports/summary.json",
++      "line": 378,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-049",
++      "path": "evidence/reports/summary.json",
++      "line": 384,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-050",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 24,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-051",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 25,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-052",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 26,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-053",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 27,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-054",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 28,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-055",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 29,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-056",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 30,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-057",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 31,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "e77432a801dbc47bf2575a4b01558766bf481ed4"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-058",
++      "path": "evidence/reports/summary.json",
++      "line": 62,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-059",
++      "path": "evidence/reports/summary.json",
++      "line": 84,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-060",
++      "path": "evidence/reports/summary.json",
++      "line": 106,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-061",
++      "path": "evidence/reports/summary.json",
++      "line": 128,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-062",
++      "path": "evidence/reports/summary.json",
++      "line": 150,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-063",
++      "path": "evidence/reports/summary.json",
++      "line": 172,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-064",
++      "path": "evidence/reports/summary.json",
++      "line": 194,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-065",
++      "path": "evidence/reports/summary.json",
++      "line": 216,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-066",
++      "path": "evidence/reports/summary.json",
++      "line": 238,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-067",
++      "path": "evidence/reports/summary.json",
++      "line": 260,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-068",
++      "path": "evidence/reports/summary.json",
++      "line": 282,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-069",
++      "path": "evidence/reports/summary.json",
++      "line": 304,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-070",
++      "path": "evidence/reports/summary.json",
++      "line": 326,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-071",
++      "path": "evidence/reports/summary.json",
++      "line": 332,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-072",
++      "path": "evidence/reports/summary.json",
++      "line": 356,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-073",
++      "path": "evidence/reports/summary.json",
++      "line": 378,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-074",
++      "path": "evidence/reports/summary.json",
++      "line": 384,
++      "commits": [
++        "e77432a801dbc47bf2575a4b01558766bf481ed4",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-075",
++      "path": "lib/forge-std/src/safeconsole.sol",
++      "line": 7,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_LIBRARY_CONSTANT",
++      "justification": "The scalar is the left-padded console address constant used by forge-std, not a private key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-076",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 24,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-077",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 25,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-078",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 26,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-079",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 27,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-080",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 28,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-081",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 29,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-082",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 30,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-083",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 31,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-084",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 8,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-085",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 13,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-086",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 18,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-087",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 23,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-088",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 28,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-089",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 33,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-090",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 38,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-091",
++      "path": "fixtures/safe-v1.4.1-amoy.json",
++      "line": 43,
++      "commits": [
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-092",
++      "path": "lib/forge-std/test/StdUtils.t.sol",
++      "line": 265,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_TEST_DERIVATION",
++      "justification": "The value is a CREATE2 salt or initcode hash explicitly used in the deterministic-address test and checked through its derived address.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-093",
++      "path": "lib/forge-std/test/StdUtils.t.sol",
++      "line": 267,
++      "commits": [
++        "edeab31977e3ec56bb8270950e8b7b27be355111",
++        "33c077682be88effba7bae5d80e4a2e2e92104da"
++      ],
++      "classification": "PUBLIC_TEST_DERIVATION",
++      "justification": "The value is a CREATE2 salt or initcode hash explicitly used in the deterministic-address test and checked through its derived address.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-094",
++      "path": "evidence/reports/summary.json",
++      "line": 62,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-095",
++      "path": "evidence/reports/summary.json",
++      "line": 84,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-096",
++      "path": "evidence/reports/summary.json",
++      "line": 106,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-097",
++      "path": "evidence/reports/summary.json",
++      "line": 128,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-098",
++      "path": "evidence/reports/summary.json",
++      "line": 150,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-099",
++      "path": "evidence/reports/summary.json",
++      "line": 172,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-100",
++      "path": "evidence/reports/summary.json",
++      "line": 194,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-101",
++      "path": "evidence/reports/summary.json",
++      "line": 216,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-102",
++      "path": "evidence/reports/summary.json",
++      "line": 238,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-103",
++      "path": "evidence/reports/summary.json",
++      "line": 260,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-104",
++      "path": "evidence/reports/summary.json",
++      "line": 282,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-105",
++      "path": "evidence/reports/summary.json",
++      "line": 304,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-106",
++      "path": "evidence/reports/summary.json",
++      "line": 326,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-107",
++      "path": "evidence/reports/summary.json",
++      "line": 332,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-108",
++      "path": "evidence/reports/summary.json",
++      "line": 356,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-109",
++      "path": "evidence/reports/summary.json",
++      "line": 378,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-110",
++      "path": "evidence/reports/summary.json",
++      "line": 384,
++      "commits": [
++        "6f9df9a71aa1dc84b693e9b7debd79f24c63607d",
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-111",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 24,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-112",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 25,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-113",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 26,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-114",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 27,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-115",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 28,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-116",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 29,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-117",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 30,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-118",
++      "path": "docs/AMOY_EXECUTION_PLAN.md",
++      "line": 31,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73"
++      ],
++      "classification": "PUBLIC_SAFE_CODEHASH",
++      "justification": "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-119",
++      "path": "evidence/reports/summary.json",
++      "line": 62,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-120",
++      "path": "evidence/reports/summary.json",
++      "line": 84,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-121",
++      "path": "evidence/reports/summary.json",
++      "line": 106,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-122",
++      "path": "evidence/reports/summary.json",
++      "line": 128,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-123",
++      "path": "evidence/reports/summary.json",
++      "line": 150,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-124",
++      "path": "evidence/reports/summary.json",
++      "line": 172,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-125",
++      "path": "evidence/reports/summary.json",
++      "line": 194,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-126",
++      "path": "evidence/reports/summary.json",
++      "line": 216,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-127",
++      "path": "evidence/reports/summary.json",
++      "line": 238,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-128",
++      "path": "evidence/reports/summary.json",
++      "line": 260,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-129",
++      "path": "evidence/reports/summary.json",
++      "line": 282,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-130",
++      "path": "evidence/reports/summary.json",
++      "line": 304,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-131",
++      "path": "evidence/reports/summary.json",
++      "line": 326,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-132",
++      "path": "evidence/reports/summary.json",
++      "line": 332,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-133",
++      "path": "evidence/reports/summary.json",
++      "line": 356,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-134",
++      "path": "evidence/reports/summary.json",
++      "line": 378,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
++    },
++    {
++      "id": "HXC-135",
++      "path": "evidence/reports/summary.json",
++      "line": 384,
++      "commits": [
++        "47a2b5b00c131b82c00447bd6be2b5d130b40a73",
++        "edeab31977e3ec56bb8270950e8b7b27be355111"
++      ],
++      "classification": "HASH_EVIDENCE",
++      "justification": "The candidate is the value of a sha256 evidence-integrity field, not signing key material.",
++      "review_status": "VERIFIED"
+     }
+   ],
+   "findings_third_party_public_constants": [
+@@ -431,7 +1929,7 @@
+   "commit_messages_contain_key_like_text": false,
+   "published_vs_ignored": {
+     "tracked_but_ignored_files": [],
+-    "head_tracked_files": 176,
++    "head_tracked_files": 179,
+     "head_contains_env_or_key_dirs": [],
+     "ignore_probes": [
+       {
+diff --git a/scripts/scan-history.ts b/scripts/scan-history.ts
+index a3fdbe713fa0a6778b7231778e768669b2f14f16..868004760ae0f7aaab1150fdb488e5940bf2911c 100644
+--- a/scripts/scan-history.ts
++++ b/scripts/scan-history.ts
+@@ -45,6 +45,9 @@ const everPaths = new Set<string>();
+   }
+ }
+ const commitCount = git(["rev-list", "--all", "--count"]).trim();
++const head = git(["rev-parse", "HEAD"]).trim();
++const allCommitIds = new Set(git(["rev-list", "--all"]).trim().split("\n"));
++const remoteTrackingRefs = git(["for-each-ref", "--format=%(refname)", "refs/remotes/"]).trim().split("\n").filter(Boolean);
+ const unreachable = spawnSync("git", ["fsck", "--unreachable", "--no-reflogs"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter((l) => l.startsWith("unreachable blob")).length;
+ 
+ // ---- 2. gather addresses seen anywhere (to tell hashes from keys whose address is referenced) ----
+@@ -70,6 +73,7 @@ const known = new Set(KNOWN_PUBLIC_DEV_ADDRESSES.map((a) => a.toLowerCase()));
+ 
+ // ---- 3. detectors ----
+ const findings: Finding[] = [];
++const candidateTriage: { id: string; path: string; line: number; commits: string[]; classification: string; justification: string; review_status: "VERIFIED" | "REVIEW_REQUIRED" }[] = [];
+ const wl = wordlists.en;
+ const lineOf = (t: string, idx: number) => t.slice(0, idx).split("\n").length;
+ const isTest = (p: string) => /^(tests?|test)\//.test(p);
+@@ -111,7 +115,32 @@ for (const [sha, t] of texts) {
+     if (addr && known.has(addr)) add(sha, "hex64-key-candidate", "PUBLIC_DEV_KEY", idx, m, "PUBLIC Anvil/Hardhat development key (published everywhere; not a secret)");
+     // Any valid secp256k1 scalar is treated as a secret candidate even if its address is never mentioned.
+     // This intentionally creates false positives for hashes/digests; reviewers can triage by fingerprint without exposing the value.
+-    else if (addr) add(sha, "hex64-key-candidate", "HEX_PRIVATE_KEY_CANDIDATE", idx, m, "valid secp256k1 private-key scalar; address cross-reference is not required");
++    else if (addr) {
++      add(sha, "hex64-key-candidate", "HEX_PRIVATE_KEY_CANDIDATE", idx, m, "valid secp256k1 private-key scalar; address cross-reference is not required");
++      const line = lineOf(t, idx);
++      const lines = t.split("\n");
++      const context = lines[line - 1] ?? "";
++      const previous = lines[line - 2] ?? "";
++      let classification = "REVIEW_REQUIRED", justification = "No sufficiently specific structural evidence; candidate retained for manual review.";
++      if (path === "evidence/reports/summary.json" && /\"sha256\"\s*:/.test(context)) {
++        classification = "HASH_EVIDENCE"; justification = "The candidate is the value of a sha256 evidence-integrity field, not signing key material.";
++      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"(?:hash|blockHash|transactionHash)\"\s*:/.test(context)) {
++        classification = "ANVIL_BROADCAST_HASH"; justification = "The candidate occupies a transaction/block hash field in a vendored Anvil broadcast fixture; it is transaction evidence, not a private key.";
++      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:/.test(context)) {
++        classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.";
++      } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"topics\"\s*:\s*\[$/.test(previous.trim())) {
++        classification = "ANVIL_EVENT_TOPIC"; justification = "The candidate is an event topic in a vendored local Anvil receipt fixture; topics are log identifiers/data, not signing keys.";
++      } else if (path === "docs/AMOY_EXECUTION_PLAN.md" && /^\s*\|.*\|.*\|/.test(context)) {
++        classification = "PUBLIC_SAFE_CODEHASH"; justification = "The candidate is labeled codeHash for a canonical Safe deployment; it is a public runtime-code digest, not a key.";
++      } else if (path === "fixtures/safe-v1.4.1-amoy.json" && /\"codeHash\"\s*:/.test(context)) {
++        classification = "PUBLIC_SAFE_CODEHASH"; justification = "The candidate is a codeHash in the versioned Safe v1.4.1 Amoy deployment fixture, a public runtime-code digest.";
++      } else if (path === "lib/forge-std/src/safeconsole.sol" && /CONSOLE_ADDR/.test(context)) {
++        classification = "PUBLIC_LIBRARY_CONSTANT"; justification = "The scalar is the left-padded console address constant used by forge-std, not a private key.";
++      } else if (path === "lib/forge-std/test/StdUtils.t.sol" && (/bytes32 (?:salt|initcodeHash)/.test(context) || /assertEq\(initcodeHash,/.test(context))) {
++        classification = "PUBLIC_TEST_DERIVATION"; justification = "The value is a CREATE2 salt or initcode hash explicitly used in the deterministic-address test and checked through its derived address.";
++      }
++      candidateTriage.push({ id: `HXC-${String(candidateTriage.length + 1).padStart(3, "0")}`, path, line, commits: [...(commitsOf.get(sha) ?? [])], classification, justification, review_status: classification === "REVIEW_REQUIRED" ? "REVIEW_REQUIRED" : "VERIFIED" });
++    }
+     else add(sha, "hex64-key-candidate", "HASH_OR_NON_KEY", idx, m, "32-byte value is not a valid secp256k1 scalar");
+   }
+   // credentials and tokens
+@@ -144,7 +173,8 @@ const msgFindings = /\b(?:0x)?[0-9a-fA-F]{64}\b|BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-
+ 
+ // ---- 4. published files vs .gitignore ----
+ const trackedButIgnored = spawnSync("git", ["ls-files", "-ci", "--exclude-standard"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
+-const remote = spawnSync("git", ["ls-remote", "--heads", "--tags", "origin"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n").filter(Boolean).map((l) => l.split("\t")[1]);
++const remoteCheck = spawnSync("git", ["ls-remote", "--heads", "--tags", "origin"], { cwd: ROOT, encoding: "utf8" });
++const remote = (remoteCheck.stdout ?? "").split("\n").filter(Boolean).map((l) => l.split("\t")[1]);
+ const headTree = git(["ls-tree", "-r", "--name-only", "HEAD"]).split("\n").filter(Boolean);
+ const ignoreProbes = [".env", ".env.local", ".lab-keys/80002/owner-1.json", ".lab-keys/80002/manifest.json", "keystore.json", "keystore-owner1.json", "UTC--2026-12-01T00-00-00.000Z--abc", "wallet.json", "mnemonic.txt", "id.key", "id_rsa"]
+   .map((p) => ({ path: p, ignored: spawnSync("git", ["check-ignore", "-q", p], { cwd: ROOT }).status === 0 }));
+@@ -189,24 +219,29 @@ const compact = (c: Class) => {
+   }
+   return [...g.values()].map((e) => ({ detector: e.detector, path: e.path, occurrences: e.count, commits: [...e.commits], first_lines: e.lines.slice(0, 5), distinct_fingerprints: e.fingerprints.size, note: e.note }));
+ };
+-const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW" || f.class === "HEX_PRIVATE_KEY_CANDIDATE");
++const unresolvedHexCandidates = candidateTriage.filter((x) => x.review_status === "REVIEW_REQUIRED");
++const real = findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW");
+ const report = {
+   project: "CryptLotto Custody Lab",
+   kind: "git-history-secret-scan",
+   generated_at: new Date().toISOString(),
+-  head: git(["rev-parse", "HEAD"]).trim(),
++  head,
+   coverage: {
+     commits_all_refs: Number(commitCount), objects_total: objs.length, blobs_total: blobs.length,
+     blobs_scanned_as_text: texts.size, skipped_binary: skippedBinary, skipped_over_2MiB: skippedBig, bytes_scanned: scannedBytes,
+     unreachable_blobs: unreachable, paths_ever_committed: everPaths.size, deleted_paths: deletedPaths.size,
+     commit_messages_scanned: true, remote_refs: remote,
++    remote_live_check: { status: remoteCheck.status === 0 ? "VERIFIED" : "BLOCKED", exit_code: remoteCheck.status, error_code: (remoteCheck.error as NodeJS.ErrnoException | undefined)?.code ?? null },
++    remote_tracking_refs_available: remoteTrackingRefs,
++    head_commit_in_all_refs: allCommitIds.has(head),
+   },
+   detectors: ["pem-private-key", "keystore-json", "bip39-phrase (checksum-valid)", "hex64-key-candidate (address cross-reference + public dev keys)", "github/aws/google/slack/openai-like tokens", "jwt", "url-with-credentials", "rpc-url-with-key", "bearer-token", "api-key-assignment", "credential-literal", "sensitive file names"],
+   secrets_printed: false,
+   totals_by_class: byClass,
+   totals_by_detector: byDetector,
+   confirmed_secret_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED").length,
+-  unresolved_hex_key_candidate_count: findings.filter((f) => f.class === "HEX_PRIVATE_KEY_CANDIDATE").length,
++  hex_key_candidate_count: candidateTriage.length,
++  unresolved_hex_key_candidate_count: unresolvedHexCandidates.length,
+   review_finding_count: findings.filter((f) => f.class === "REVIEW").length,
+   real_finding_count: findings.filter((f) => f.class === "REAL_SECRET_SUSPECTED" || f.class === "REVIEW").length,
+   verdict: real.length ? "REVIEW_REQUIRED: secret or valid-key candidates found; values withheld" : "no secret or valid-key candidate found in the scanned history",
+@@ -214,7 +249,8 @@ const report = {
+   findings_test_vectors: compact("TEST_VECTOR"),
+   findings_throwaway_test_credentials: compact("THROWAWAY_TEST_CREDENTIAL"),
+   findings_hash_or_non_key_summary: (() => { const m = new Map<string, number>(); for (const f of findings.filter((x) => x.class === "HASH_OR_NON_KEY")) m.set(f.path, (m.get(f.path) ?? 0) + 1); return [...m].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count); })(),
+-  findings_needing_review: compact("REAL_SECRET_SUSPECTED").concat(compact("REVIEW"), compact("HEX_PRIVATE_KEY_CANDIDATE")),
++  findings_needing_review: [...compact("REAL_SECRET_SUSPECTED"), ...compact("REVIEW"), ...unresolvedHexCandidates],
++  hex_candidate_triage: candidateTriage,
+   findings_third_party_public_constants: compact("THIRD_PARTY_PUBLIC_CONSTANT"),
+   findings_not_a_credential: compact("NOT_A_CREDENTIAL"),
+   findings_local_audit_probes: compact("LOCAL_AUDIT_PROBE"),

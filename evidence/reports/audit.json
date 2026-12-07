@@ -1,7 +1,7 @@
 {
   "project": "CryptLotto Custody Lab",
   "kind": "internal-audit",
-  "generated_at": "2026-12-01T18:27:45.394Z",
+  "generated_at": "2026-12-07T20:45:21.624Z",
   "limitations": [
     "Static, heuristic checks; not an external security audit",
     "Git history not scanned (no commits yet)",
@@ -52,7 +52,7 @@
     {
       "check": "dependencies",
       "severity": "INFO",
-      "detail": "npm audit: {\"info\":0,\"low\":0,\"moderate\":0,\"high\":0,\"critical\":0,\"total\":0}"
+      "detail": "npm audit: {}"
     },
     {
       "check": "dependencies",

@@ -2,6 +2,7 @@
 
 **Status: no physical device has been connected or tested. Every hardware check is NOT TESTED.**
 Software-wallet results in this lab are cryptographic tests, not hardware validation.
+The compatibility notes below are static documentation checks performed on 2026-12-07. They do not establish device/firmware support, screen contents, or successful signatures.
 
 ## Target devices
 Keystone 3 Pro, Ledger Flex, Trezor Safe 5, Trezor Safe 7.
@@ -16,9 +17,18 @@ Keystone 3 Pro, Ledger Flex, Trezor Safe 5, Trezor Safe 7.
 ## API provenance (read from published type definitions, not from a device)
 | Device | SDK | What was verified |
 |---|---|---|
-| Ledger Flex | `@ledgerhq/hw-app-eth` 7.14.0 | `getAddress`, `getAppConfiguration`, `signEIP712Message(path, {domain,types,primaryType,message}, fullImplem?)`, `signEIP712HashedMessage(path, domainHash, structHash)` exist with those signatures. Vendor note: `signEIP712Message` is not compatible with Nano S; fall back to the hashed method. |
-| Keystone 3 Pro | `@keystonehq/bc-ur-registry-eth` 0.23.2 | `EthSignRequest.constructETHRequest(signData, DataType, hdPath, xfp, uuid, chainId, address, origin)`; `DataType.typedData = 2`; response `ETHSignature.getSignature()/getRequestId()`. Air-gapped QR flow: a bridge must be built at integration time. |
-| Trezor Safe 5 / 7 | `@trezor/connect` 10.0.1 | Only the method name `ethereumSignTypedData` was confirmed (vendor changelog). **Parameter/response shapes in `TrezorConnectClient` are an unverified local model** and must be checked against the SDK version actually used. |
+| Ledger Flex | Legacy adapter shape: `@ledgerhq/hw-app-eth` 7.14.0 (published `.d.ts` snapshot). Current official docs show `@ledgerhq/device-signer-kit-ethereum` with DMK. | Legacy methods `getAddress`, `getAppConfiguration`, `signEIP712Message`, `signEIP712HashedMessage` were checked against the package types on 2026-11-30, not a device. Ledger's migration guide replaces `signEIP712Message` with observable-based `signTypedData`; use the current DMK path for a future integration. EIP-712 Clear Signing is conditional on matching domain metadata, and otherwise may be blind signing. Do not infer readable device review from the SDK method alone. |
+| Keystone 3 Pro | `@keystonehq/bc-ur-registry-eth` 0.23.2 (type snapshot) | Vendor guide describes UR `eth-sign-request`, EIP-712 JSON UTF-8 bytes, `DataType.typedData = 2`, animated QR transport, and response QR parsing. It states Multi-coin firmware M-5.0+ as an integration requirement; that is not confirmation for a specific 3 Pro firmware. |
+| Trezor Safe 5 / 7 | Adapter modeled on `@trezor/connect` 10.x | Current Trezor docs confirm `ethereumSignTypedData({path, data, metamask_v4_compat})` with complete EIP-712 data and automatic hash calculation when needed. The adapter's injected client's exact published response types have not been compiled against an installed pinned SDK; model-specific firmware/display behavior remains unverified. |
+
+Official references checked: [Ledger migration from hw-app-eth to DMK](https://developers.ledger.com/docs/device-interaction/dmk-ts/integration/migrations/signers/eth/hw_app_eth_to_dmk), [Ledger Clear Signing requirements for typed data](https://developers.ledger.com/docs/clear-signing/for-wallets), [Keystone Ethereum integration guide](https://github.com/KeystoneHQ/Keystone-developer-hub/blob/main/integration/ethereum.md), and [Trezor Connect v10 typed-data migration/API](https://github.com/trezor/trezor-suite/blob/develop/packages/connect-plugin-ethereum/README.md). These references document SDK flows only; none validate hardware compatibility for this lab's SafeTx payload.
+
+### Integration gate
+- Do not add vendor packages until a device is acquired and the chosen SDK/transport versions are pinned and reviewed.
+- Before using Ledger Flex for SafeTx, prove on the device whether the `Safe` EIP-712 domain has registry metadata and whether the display is readable or blind; EIP-712 signing support alone is insufficient.
+- For Keystone, implement and test request/response correlation, UR framing, address/path binding, and chain/domain consistency; signing request metadata such as an optional `chainId` must not be treated as a substitute for validating the typed-data domain.
+- For Trezor Safe 5 and Safe 7, validate the exact Connect package types, model/firmware support, signature recovery, and on-screen review independently for each model.
+- Keep all four device rows in the hardware matrix **NOT TESTED** until an operator captures device-backed evidence under the documented procedure.
 
 ## Policy for blind signing
 If a device can only sign hashes, the adapter refuses unless `allowBlindHash: true`; such results carry `viaBlindHash: true`. A user rejection is never retried as hash-only.

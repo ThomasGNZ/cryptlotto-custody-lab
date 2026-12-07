@@ -137,7 +137,7 @@ Solicitadas antes de cualquier push. Nada de lo siguiente envió transacciones n
 ### 11.1 Documentos
 `PHASE_3_5_EXECUTION_STATUS.md`, `PHASE_3_5_INDEPENDENT_AUDIT.md` y `EXECUTION_STATUS.md` ya reflejan que la fase está commiteada en `6f9df9a` (solo local) y que Mythril se ejecutó. **PASS**.
 
-### 11.2 Escaneo de todo el historial, incluido `6f9df9a` → **PASS (0 hallazgos reales)**
+### 11.2 Escaneo inicial de todo el historial, incluido `6f9df9a` → resultado histórico; reemplazado por la actualización 11.5
 Cobertura: **5 commits**, 399 objetos, 297 blobs (todos leídos como texto), 195 rutas que han existido, 20 eliminadas, mensajes de commit y 17 objetos no alcanzables (copias intermedias en staging, también analizadas). Resultados por clase: 136 hashes/valores no clave, 7 claves/frases **públicas** de Anvil, 6 constantes desechables de test, 4 no-credencial, 4 vectores sintéticos, 2 constantes públicas de terceros (forge-std); **0 reales, 0 por revisar**.
 
 | Comprobación pedida | Resultado |
@@ -154,11 +154,11 @@ El escáner ahora acepta `--out <ruta>` para escribir el informe fuera del árbo
 ### 11.3 El commit `6f9df9a` no contiene archivos sensibles → **PASS**
 32 archivos; **ningún** nombre sensible (`.env`, keystores, `*.pem`, `*.key`, `UTC--`, `wallet*.json`, mnemónicos, semillas); 0 líneas añadidas con PEM, `ghp_`, `AKIA`, `xox*-` o `"ciphertext"`; 17 valores hex de 32 bytes añadidos (hashes de transacción y código en informes de evidencia, todos clasificados por el escáner como no-clave); 0 archivos rastreados que coincidan con `.gitignore`.
 
-### 11.4 Slither y Mythril: ejecutado / no disponible / pendiente
+### 11.4 Slither y Mythril: registros de ejecución previa (estado actual actualizado en 11.5)
 | Herramienta o análisis | Estado | Detalle |
 |---|---|---|
-| **Slither 0.11.6** | **EJECUTADO** (2 veces) | La re-ejecución dio exactamente los mismos **11 resultados** (1 Medium, 7 Low, 1 Info, 2 Optimization) que `slither-findings.json`: **conjunto idéntico**. El proceso termina con código 127 pero con `success: true` y el JSON completo; el código de salida no afecta a los resultados |
-| **Mythril v0.24.8** | **EJECUTADO** (Docker) | 5 contratos, 2 Low aceptados, 0 High/Medium; TestToken y TestBatch alcanzaron el límite de tiempo. Antes BLOCKED (ver 1.2) |
+| **Slither 0.11.6** | **EJECUTADO PREVIAMENTE; no disponible para reejecución en la revisión 2026-12-07** | El artefacto versionado registra 11 resultados. La repetibilidad actual no se confirmó: ejecutable/venv ausente. |
+| **Mythril v0.24.8** | **EJECUTADO PREVIAMENTE; no disponible para reejecución en la revisión 2026-12-07** | El artefacto versionado registra 5 contratos, 2 Low aceptados, y timeout en TestToken/TestBatch; no es análisis exhaustivo. Docker daemon no disponible ahora. |
 | Echidna, Medusa (fuzzing/invariantes) | **No disponibles** (no instalados) | análisis **pendiente** |
 | Halmos, Certora (verificación formal) | **No disponibles** (no instalados) | análisis **pendiente** |
 | Aderyn | **No disponible** (no instalado) | opcional, pendiente |
@@ -167,3 +167,21 @@ El escáner ahora acepta `--out <ruta>` para escribir el informe fuera del árbo
 
 ### 11.5 `git status`
 Se confirma al terminar esta verificación (tras el commit de estos cambios): el árbol debe quedar **limpio** y la rama **un commit por delante o más de `origin/master`, sin push**.
+
+### 11.5 Verificación repetida antes del push (2026-12-07)
+
+Esta sección **sustituye el veredicto de escaneo** de 11.2 para la revisión actual. Se volvió a ejecutar `npx tsx scripts/scan-history.ts --out evidence/reports/secret-history-scan.json` sobre el objeto Git local completo y refs locales. HEAD `214eefa2b41428933518ca4f8c5747aa0b968312`; `6f9df9a` es ancestro incluido.
+
+| Comprobación | Resultado observado |
+|---|---|
+| Cobertura de historial y blobs | **PASS de cobertura local**: 25 commits, 582 objetos, 371 blobs textuales, 7.081.355 bytes; 17 blobs inalcanzables, 20 rutas eliminadas, 0 padres ausentes, 0 blobs binarios o >2 MiB omitidos |
+| Secretos confirmados | **PASS del detector**: 0 confirmados; 0 candidatos hex sin clasificar; `secrets_printed: false` |
+| Coincidencias que requieren revisión | **REVIEW_REQUIRED**: 2 coincidencias `credential-literal` en `review/REMEDIATION_DIFF.patch`, del mismo valor; una coincidencia exacta en un test de passphrase efímera de `tests/audit/history-provenance.test.ts`. El valor no se imprime ni se almacena en este informe. Es consistente con una fixture de laboratorio, sin señales de credencial real; el detector no la clasifica automáticamente y devuelve código 1. |
+| `.env`, keystores, claves y archivos eliminados | **PASS por escaneo local**, sin coincidencias confirmadas. Solo `.env.example` está permitido; ningún archivo sensible por nombre está dentro de `6f9df9a`. |
+| Ruta marcada por nombre | `src/security/secrets.ts` es código fuente de redacción, no un archivo de credenciales, y no está en `6f9df9a`. |
+| Estado del remoto | **BLOCKED**: `git ls-remote` falló por DNS; el escaneo no verifica objetos de GitHub que no existan localmente. |
+| Estado de Slither/Mythril en esta sesión | **No reejecutados**: Slither y Mythril no están disponibles en PATH; el daemon Docker no está activo. Los JSON versionados son evidencia de ejecuciones anteriores: Slither 0.11.6 registró 11 findings; Mythril v0.24.8 registró 5 contratos, 2 hallazgos Low aceptados y timeout en TestToken/TestBatch. Los timeouts no son análisis exhaustivos. |
+| Archivos sensibles en `6f9df9a` | **PASS por nombres y cobertura de blobs**: 32 rutas, 0 nombres sensibles; commit incluido en la historia local escaneada. |
+| Árbol de trabajo | **FAIL de limpieza**: hay cambios y archivos de revisión sin seguimiento; se preservan y no se descartan. |
+
+No se hizo push. El resultado de escaneo local no equivale a certificación del remoto; por el `REVIEW_REQUIRED`, la consulta remota bloqueada y el árbol sucio, no afirmo que el repositorio esté listo para publicar.
