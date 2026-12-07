@@ -37,6 +37,24 @@ contract TestBatchTest is Test {
         assertEq(t.balanceOf(owner), 40e6);
     }
 
+    function testFuzz_atomic_batch_conserves_supply(uint32 raw1, uint32 raw2, uint32 raw3) public {
+        uint256 a1 = uint256(raw1) % (100e6 + 1);
+        uint256 a2 = uint256(raw2) % (100e6 + 1);
+        uint256 a3 = uint256(raw3) % (100e6 + 1);
+        vm.assume(a1 + a2 + a3 <= 100e6);
+        uint256 totalBefore = t.totalSupply();
+
+        vm.prank(owner);
+        b.atomicTransfers(_ops(a1, a2, a3));
+
+        assertEq(t.totalSupply(), totalBefore);
+        assertEq(t.balanceOf(owner), 100e6 - a1 - a2 - a3);
+        assertEq(t.balanceOf(r1), a1);
+        assertEq(t.balanceOf(r2), a2);
+        assertEq(t.balanceOf(r3), a3);
+        assertEq(t.balanceOf(owner) + t.balanceOf(r1) + t.balanceOf(r2) + t.balanceOf(r3), totalBefore);
+    }
+
     function test_atomic_failure_reverts_everything() public {
         vm.prank(owner);
         vm.expectRevert();

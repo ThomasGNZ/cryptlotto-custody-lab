@@ -21,6 +21,7 @@
     "owners:recovery": "tsx scripts/owners-recovery-check.ts",
     "manual:tty:check": "tsx scripts/check-manual-tty.ts",
     "audit:slither": "tsx scripts/run-slither-audit.ts",
+    "audit:mythril": "tsx scripts/run-mythril-audit.ts",
     "test:history-audit": "node --import tsx --test tests/audit/history-provenance.test.ts"
   },
   "dependencies": {

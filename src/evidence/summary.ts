@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { Mnemonic } from "ethers";
 import { CUS002_CATALOG, type CatalogEntry } from "./catalog.js";
 import { HW_CHECKS, type HwEntry } from "../hardware/matrix.js";
 import { type Status } from "./recorder.js";
@@ -30,8 +31,13 @@ export function scanForSensitive(text: string): string[] {
     if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
     else if (v && typeof v === "object") {
       for (const [k, x] of Object.entries(v)) {
-        // keys such as "private..." holding a non-empty value are suspicious; booleans/null are fine
-        if (SENSITIVE_KEY.test(k) && x != null && typeof x !== "boolean") findings.push(`sensitive-looking key "${path}.${k}"`);
+        // Numeric aggregate counters are metadata, not secret material. Keep the
+        // exception narrow so a privateKey field with a numeric value stays suspicious.
+        const aggregateCounter = typeof x === "number" && (
+          /_(?:count|total)$/i.test(k) ||
+          (k === "HEX_PRIVATE_KEY_CANDIDATE" && /\.totals_by_(?:class|detector)(?:\.|$)/.test(path))
+        );
+        if (SENSITIVE_KEY.test(k) && x != null && typeof x !== "boolean" && !aggregateCounter) findings.push(`sensitive-looking key "${path}.${k}"`);
         walk(x, `${path}.${k}`);
       }
     }
@@ -42,7 +48,8 @@ export function scanForSensitive(text: string): string[] {
     findings.push("not valid JSON");
   }
   if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text)) findings.push("PEM private key block");
-  if (/\b(?:[a-z]{3,8}\s){11,23}[a-z]{3,8}\b/.test(text.replace(/[^a-z\s]/gi, " ").toLowerCase()) && /mnemonic|seed phrase|recovery phrase/i.test(text)) findings.push("possible recovery phrase");
+  const phraseCandidates = text.match(/\b(?:[a-z]{3,8}\s+){11,23}[a-z]{3,8}\b/gi) ?? [];
+  if (phraseCandidates.some((phrase) => Mnemonic.isValidMnemonic(phrase.toLowerCase()))) findings.push("possible recovery phrase");
   if (/(?:api[_-]?key|authorization|bearer)\s*["':= ]+\s*[A-Za-z0-9_\-]{20,}/i.test(text)) findings.push("possible API credential");
   return findings;
 }

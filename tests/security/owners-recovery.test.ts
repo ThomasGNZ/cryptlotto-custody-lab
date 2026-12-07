@@ -74,7 +74,11 @@ const rpc = async (method: string, params: unknown[] = []) =>
 
 const baseEnv = (extra: Record<string, string> = {}) => {
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/KEY|SECRET|MNEMONIC|SEED|PASSPHRASE|^LAB_/i.test(k)) env[k] = v;
+  for (const [k, v] of Object.entries(process.env)) {
+    // Drop the injected Git config tuple as a unit; a partial tuple can make
+    // git check-ignore fail inside the credential-stripped child process.
+    if (v !== undefined && !/KEY|SECRET|MNEMONIC|SEED|PASSPHRASE|^LAB_|^GIT_CONFIG_/i.test(k)) env[k] = v;
+  }
   return { ...env, ...extra };
 };
 const lab = (m?: ReturnType<typeof readManifest>) => baseEnv({

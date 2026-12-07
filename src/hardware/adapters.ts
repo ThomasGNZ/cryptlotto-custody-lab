@@ -4,11 +4,12 @@
  *  - without a client every method throws HardwareUnavailableError (nothing is simulated);
  *  - every returned signature is re-verified (recovered signer == expected) before being trusted.
  *
- * API provenance (checked against published type definitions on 2026-11-30, NOT against a device):
- *  - Ledger  : @ledgerhq/hw-app-eth 7.14.0  Eth.getAddress / getAppConfiguration / signEIP712Message / signEIP712HashedMessage  [verified in .d.ts]
- *  - Keystone: @keystonehq/bc-ur-registry-eth 0.23.2  EthSignRequest.constructETHRequest + DataType.typedData(=2) / ETHSignature  [verified in .d.ts]
- *  - Trezor  : @trezor/connect 10.0.1  ethereumGetAddress / ethereumSignTypedData  [method names confirmed by vendor changelog only;
- *              parameter shapes below are UNVERIFIED and MUST be checked against the SDK version used at integration]
+ * API provenance (static documentation/type review on 2026-12-07, NOT a device validation):
+ *  - Ledger: the injected shape is the legacy @ledgerhq/hw-app-eth 7.14.0 snapshot. Current Ledger docs migrate to DMK's
+ *    observable-based signTypedData API; adapt and pin that SDK before a real integration.
+ *  - Keystone: @keystonehq/bc-ur-registry-eth 0.23.2 types were checked; vendor docs confirm EIP-712 JSON via UR QR.
+ *  - Trezor: Connect v10 docs confirm ethereumSignTypedData(path, data, metamask_v4_compat). The local response model is
+ *    still not compiled against an installed, pinned SDK. None of these checks prove model/firmware or display behavior.
  */
 import {
   DEFAULT_PATH, BlindSigningRefusedError, HardwareUnavailableError, UserRejectedError,
@@ -85,7 +86,7 @@ export class LedgerAdapter implements HardwareSigner {
 
 /* ------------------------------------------------------------------ Trezor */
 
-/** UNVERIFIED structural model of @trezor/connect results (confirm against the installed SDK). */
+/** Local injected-client model; confirm response types against a pinned @trezor/connect package before integration. */
 export type TrezorResult<T> = { success: true; payload: T } | { success: false; payload: { error: string; code?: string } };
 export interface TrezorConnectClient {
   ethereumGetAddress(p: { path: string; showOnTrezor?: boolean }): Promise<TrezorResult<{ address: string }>>;

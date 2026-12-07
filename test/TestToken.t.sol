@@ -35,6 +35,16 @@ contract TestTokenTest is Test {
         assertEq(t.balanceOf(a), 900e6);
     }
 
+    function testFuzz_transfer_conserves_supply(uint96 rawAmount) public {
+        uint256 amount = uint256(rawAmount) % (1_000e6 + 1);
+        vm.prank(a);
+        t.transfer(b, amount);
+        assertEq(t.totalSupply(), 1_000e6);
+        assertEq(t.balanceOf(a) + t.balanceOf(b) + t.balanceOf(c), t.totalSupply());
+        assertEq(t.balanceOf(a), 1_000e6 - amount);
+        assertEq(t.balanceOf(b), amount);
+    }
+
     function test_approve_transferFrom_allowance() public {
         vm.prank(a);
         t.approve(b, 300e6);

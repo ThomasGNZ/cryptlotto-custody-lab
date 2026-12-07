@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mkdtempSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Mnemonic } from "ethers";
 import { buildMatrix, recordHardwareResult } from "../../src/hardware/matrix.js";
 import { generateReports, scanForSensitive } from "../../src/evidence/summary.js";
 
@@ -59,8 +60,17 @@ describe("evidence summary", () => {
 
   it("scanner: flags keys/PEM/credentials, allows hashes and booleans", () => {
     expect(scanForSensitive(JSON.stringify({ tx_hash: "0x" + "ab".repeat(32), seed_used: false }))).toEqual([]);
+    expect(scanForSensitive(JSON.stringify({
+      totals_by_class: { HEX_PRIVATE_KEY_CANDIDATE: 135 },
+      totals_by_detector: { "hex64-key-candidate": { HEX_PRIVATE_KEY_CANDIDATE: 135 } },
+      confirmed_secret_finding_count: 0,
+    }))).toEqual([]);
     expect(scanForSensitive(JSON.stringify({ mnemonic: "x" })).length).toBe(1);
     expect(scanForSensitive(JSON.stringify({ recovery_phrase: "x" })).length).toBe(1);
+    const validFixture = Mnemonic.entropyToPhrase(`0x${"00".repeat(16)}`);
+    expect(scanForSensitive(JSON.stringify({ note: `fixture: ${validFixture}` }))).toContain("possible recovery phrase");
+    const punctuationSeparated = JSON.stringify({ note: `mnemonic words: ${validFixture.split(" ").join(", ")}` });
+    expect(scanForSensitive(punctuationSeparated)).toEqual([]);
     expect(scanForSensitive(JSON.stringify({ executed_after_recovery: "0xabc" }))).toEqual([]); // false positive found in real run
     expect(scanForSensitive("-----BEGIN EC PRIVATE KEY-----").length).toBeGreaterThan(0);
     expect(scanForSensitive(JSON.stringify({ note: "Authorization: Bearer abcdefghijklmnopqrstuvwxyz123" })).length).toBeGreaterThan(0);

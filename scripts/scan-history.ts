@@ -16,6 +16,8 @@ import { KNOWN_PUBLIC_DEV_ADDRESSES } from "../src/security/keys.js";
 import { deriveValueHistories, type CommitSnapshot } from "../src/security/historyProvenance.js";
 import { classifySafeCodeHash, parseSafeCodeHashOccurrence, type SafeCodeHashRecord } from "../src/security/safeCodeHash.js";
 import { findSecretLiterals } from "../src/security/secretLiterals.js";
+import { isMirroredThrowawayFixture } from "../src/security/testFixtureTriage.js";
+import { classifyToolHashEvidence } from "../src/security/toolHashEvidence.js";
 import {
   getSafeL2SingletonDeployment, getProxyFactoryDeployment, getCompatibilityFallbackHandlerDeployment, getMultiSendDeployment,
   getMultiSendCallOnlyDeployment, getSignMessageLibDeployment, getCreateCallDeployment, getSimulateTxAccessorDeployment,
@@ -26,7 +28,7 @@ const git = (args: string[], max = 512 * 1024 * 1024) => execFileSync("git", arg
 const fp = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 10);
 
 type Class = "PUBLIC_DEV_KEY" | "TEST_VECTOR" | "THROWAWAY_TEST_CREDENTIAL" | "HEX_PRIVATE_KEY_CANDIDATE" | "HASH_OR_NON_KEY" | "THIRD_PARTY_PUBLIC_CONSTANT" | "NOT_A_CREDENTIAL" | "LOCAL_AUDIT_PROBE" | "REAL_SECRET_SUSPECTED" | "REVIEW";
-interface Finding { blob: string; detector: string; class: Class; path: string; line: number; fingerprint: string; note: string }
+interface Finding { blob: string; detector: string; class: Class; path: string; line: number; fingerprint: string; valueDigest: string; note: string }
 
 // ---- 1. enumerate objects, paths and the commits that introduced each blob ----
 const objs = git(["cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objecttype) %(objectsize)"]).trim().split("\n");
@@ -107,7 +109,7 @@ const isTest = (p: string) => /^(tests?|test)\//.test(p);
 const pathOf = (sha: string) => reach.get(sha) ?? "(unreachable/deleted blob)";
 const add = (sha: string, detector: string, cls: Class, idx: number, value: string, note: string) => {
   const t = texts.get(sha)!;
-  findings.push({ blob: sha, detector, class: cls, path: pathOf(sha), line: lineOf(t, idx), fingerprint: fp(value), note });
+  findings.push({ blob: sha, detector, class: cls, path: pathOf(sha), line: lineOf(t, idx), fingerprint: fp(value), valueDigest: createHash("sha256").update(value).digest("hex"), note });
 };
 
 const PUBLIC_DEV_PHRASE = "test test test test test test test test test test test junk";
@@ -169,6 +171,10 @@ for (const [sha, t] of texts) {
         classification = "PUBLIC_SAFE_CODEHASH";
         justification = `Exact match to Safe v${trustedSafeRecord.version} chain ${trustedSafeRecord.chainId} ${trustedSafeRecord.contract} address/codeHash in pinned safe-deployments and matching versioned fixture.`;
         verifiedSafeValues.set(m.replace(/^0x/i, "").toLowerCase(), trustedSafeRecord);
+      } else if (classifyToolHashEvidence(path, context, m, t)) {
+        const toolEvidence = classifyToolHashEvidence(path, context, m, t)!;
+        classification = toolEvidence.classification;
+        justification = toolEvidence.justification;
       } else if (path === "evidence/reports/summary.json" && /\"sha256\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
         classification = "HASH_EVIDENCE"; justification = "The candidate is the value of a sha256 evidence-integrity field, not signing key material.";
       } else if (path === "lib/forge-std/test/fixtures/broadcast.log.json" && /\"(?:hash|blockHash|transactionHash)\"\s*:/.test(t.slice(t.lastIndexOf("\n", idx) + 1, t.indexOf("\n", idx) < 0 ? t.length : t.indexOf("\n", idx)))) {
@@ -290,6 +296,13 @@ for (const f of findings) {
   const t = TRIAGE.find((r) => r.when(f));
   if (t) { f.class = t.cls; f.note = t.reason; }
 }
+const literalOccurrences = findings.map((f) => ({ detector: f.detector, classification: f.class, path: f.path, valueDigest: f.valueDigest }));
+for (const [i, f] of findings.entries()) {
+  if (isMirroredThrowawayFixture(literalOccurrences[i], literalOccurrences)) {
+    f.class = "THROWAWAY_TEST_CREDENTIAL";
+    f.note = "exact full SHA-256 match to a disposable credential fixture in test-only paths; this occurrence is inside the review diff that records that fixture; no matching occurrence exists elsewhere";
+  }
+}
 // unreachable blobs: ONLY the verified probe blobs are downgraded; a synthetic vector in an unreachable blob is a test vector;
 // anything else unreachable stays flagged for review.
 for (const f of findings) {
@@ -363,9 +376,12 @@ const report = {
   hex_candidate_triage: candidateTriage,
   hex_candidate_history: candidateHistories,
   history_semantics: {
-    first_commit: "Earliest parent-before-child reachable commit containing the value; merge ancestry is evaluated against all available parents.",
+    first_commit: "Compatibility field set only when exactly one verified independent introduction exists and ancestry is complete; null for multiple independent introductions or incomplete ancestry.",
+    first_commits: "All verified independent introduction commits, determined by absence from every parent ancestry rather than global iteration order.",
     present_in_commits: "Commit snapshots whose tree contains the value.",
     events: ["FIRST_APPEARANCE", "FIRST_APPEARANCE_UNVERIFIED", "REAPPEARED_AFTER_REMOVAL", "ADDED_AT_PATH", "PERSISTED", "MODIFIED_BLOB", "DISAPPEARED_FROM_PATH", "REMOVED_FROM_HISTORY"],
+    ancestry: "Every event includes the commit's direct parent ids; every value history includes parent ids for each commit where the value appears.",
+    reappearance: "REAPPEARED_AFTER_REMOVAL requires a value-bearing ancestor but no direct parent with the value; snapshot processing order is irrelevant.",
     associations: "Each appearance records commit, path, full blob object id, and line. A commit/blob association alone is never treated as introduction evidence.",
     completeness: "Each value history exposes ancestryComplete; if a relevant parent snapshot is unavailable, firstCommit is null and an unverified event is emitted.",
     scope: "Commit snapshots reachable from local refs; unreachable blobs are scanned for candidates but cannot be assigned historical commits unless a reachable commit contains them.",

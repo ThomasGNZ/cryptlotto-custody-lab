@@ -19,7 +19,11 @@ let anvil: ChildProcess;
 
 const cleanEnv = (extra: Record<string, string> = {}) => {
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/KEY|SECRET|MNEMONIC|SEED|PASSPHRASE|^LAB_/i.test(k)) env[k] = v;
+  for (const [k, v] of Object.entries(process.env)) {
+    // The host injects GIT_CONFIG_COUNT/KEY_n/VALUE_n as a group. Removing only
+    // KEY_n leaves Git with a malformed config list, breaking check-ignore.
+    if (v !== undefined && !/KEY|SECRET|MNEMONIC|SEED|PASSPHRASE|^LAB_|^GIT_CONFIG_/i.test(k)) env[k] = v;
+  }
   return { ...env, ...extra };
 };
 const keygen = (args: string[], env: Record<string, string>) =>
